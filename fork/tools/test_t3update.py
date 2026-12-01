@@ -421,6 +421,34 @@ class AppFolder(TempDir):
         self.assertFalse((build / "apps" / "desktop" / t3launch.APP_FOLDER).exists())
 
 
+class ClickableNotification(unittest.TestCase):
+    def test_a_click_starts_the_launcher_with_the_clicks_activation_token(self):
+        output = "default\n(notify-send:1): libnotify-DEBUG: 16:30:26.209: Activation Token: kwin-164\n"
+        with mock.patch.dict(os.environ, {"G_MESSAGES_DEBUG": "all"}), \
+                mock.patch.object(t3platform.shutil, "which", return_value="/usr/bin/systemd-run"):
+            command, env = t3platform.open_command(Path("/l/t3launch.py"), output)
+        self.assertEqual(command[:5], ["systemd-run", "--user", "--scope", "--collect", "--quiet"])
+        self.assertEqual(command[-2:], [sys.executable, str(Path("/l/t3launch.py"))])
+        self.assertEqual(env["XDG_ACTIVATION_TOKEN"], "kwin-164")
+        self.assertNotIn("G_MESSAGES_DEBUG", env)
+
+    def test_without_a_token_or_systemd_the_launcher_still_starts(self):
+        with mock.patch.object(t3platform.shutil, "which", return_value=None):
+            command, env = t3platform.open_command(Path("/l/t3launch.py"), "")
+        self.assertEqual(command, [sys.executable, str(Path("/l/t3launch.py"))])
+        self.assertNotIn("XDG_ACTIVATION_TOKEN", env)
+
+    def test_only_a_click_starts_the_app(self):
+        debug = "(notify-send:1): libnotify-DEBUG: 16:30:24.743: Server spec version is '1.2'\n"
+        for stdout, starts in ((f"{debug}default\n", True), (debug, False)):
+            done = mock.Mock(stdout=stdout, stderr="")
+            with mock.patch.object(t3platform.subprocess, "run", return_value=done) as run, \
+                    mock.patch.object(t3platform.subprocess, "Popen") as popen:
+                t3platform.notify_and_open("T3 Code kjører ikke", "Klikk for å starte")
+            self.assertIn("--wait", run.call_args.args[0])
+            self.assertEqual(popen.called, starts)
+
+
 class ProfileOwner(TempDir):
     def test_parses_chromiums_singleton_lock(self):
         self.assertEqual(t3platform.singleton_lock_pid("pop-os-138065", "pop-os"), 138065)
@@ -466,6 +494,28 @@ class ProfileOwner(TempDir):
             self.assertEqual(backup.called, expected)
             self.assertEqual(settings.called, expected)
             self.assertTrue(popen.called)
+
+    def test_a_second_start_hands_over_to_the_app_this_launcher_runs(self):
+        config = t3core.resolve_config(t3core.default_config("linux", {}, self.tmp), self.tmp / "r" / "t3update.json",
+                                       "linux")
+        build = self.tmp / "b"
+        (build / "apps" / "desktop").mkdir(parents=True)
+        (build / "apps" / "desktop" / "package.json").write_text(json.dumps({"version": "1.0.0"}))
+        config.launch_lock.parent.mkdir(parents=True, exist_ok=True)
+        running = t3platform.FileLock(config.launch_lock)
+        self.assertTrue(running.try_acquire())
+        try:
+            with mock.patch.object(t3launch, "resolve_current", return_value=({}, build, {})), \
+                    mock.patch.object(t3platform, "electron_profile_owner", return_value=None), \
+                    mock.patch.object(t3launch, "take_pending_backup") as backup, \
+                    mock.patch.object(t3launch, "apply_pending_settings") as settings, \
+                    mock.patch.object(t3launch.subprocess, "run") as handover:
+                self.assertEqual(t3launch.launch(config), 0)
+        finally:
+            running.release()
+        self.assertEqual(handover.call_args.args[0], t3launch.electron_command(config, build))
+        self.assertFalse(backup.called)
+        self.assertFalse(settings.called)
 
 
 class SmokeVerdict(unittest.TestCase):

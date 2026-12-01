@@ -5,6 +5,7 @@ platform itself; callers stay platform-neutral."""
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -206,16 +207,23 @@ def minimized_startupinfo():
     return startup
 
 
+NOTIFY_SEND = ["notify-send", "--urgency=critical", "--app-name=T3 Code Alex"]
+OPEN_ACTION = "default"
+ACTIVATION_TOKEN = re.compile(r"Activation Token: (\S+)")
+
+
 def notify(title, text):
-    """A message the user sees even though the launcher has no console."""
+    """A message the user sees even though the launcher has no console. On Linux, clicking it starts
+    T3 Code or brings the running app forward."""
     try:
         if IS_WINDOWS:
             import ctypes
             ctypes.windll.user32.MessageBoxW(None, text, title, 0x30)
             return
         if shutil.which("notify-send"):
-            subprocess.run(["notify-send", "--urgency=critical", "--app-name=T3 Code Alex", title, text],
-                           timeout=10, check=False, stdin=subprocess.DEVNULL)
+            if not notify_in_background(title, text):
+                subprocess.run([*NOTIFY_SEND, title, text], timeout=10, check=False,
+                               stdin=subprocess.DEVNULL)
             return
         if shutil.which("zenity"):
             subprocess.run(["zenity", "--error", "--title", title, "--text", text], check=False,
@@ -224,6 +232,50 @@ def notify(title, text):
     except Exception:
         pass
     print(f"{title}: {text}", file=sys.stderr)
+
+
+def notify_in_background(title, text):
+    """Linux: waits for the click in a user unit of its own, so a timer's service, or the launcher,
+    can exit while the notification stays clickable. False when there is no user systemd."""
+    if not shutil.which("systemd-run"):
+        return False
+    started = subprocess.run(
+        ["systemd-run", "--user", "--collect", "--quiet", "--",
+         sys.executable, str(Path(__file__).resolve()), "notify-and-open", title, text],
+        timeout=10, check=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL)
+    return started.returncode == 0
+
+
+def open_command(launcher, output):
+    """The command and environment that start the app after a click on a notification."""
+    env = {name: value for name, value in os.environ.items() if name != "G_MESSAGES_DEBUG"}
+    token = ACTIVATION_TOKEN.search(output)
+    if token:
+        # KWin lets the window come forward only with the click's token.
+        env["XDG_ACTIVATION_TOKEN"] = token.group(1)
+    command = [sys.executable, str(launcher)]
+    if shutil.which("systemd-run"):
+        # A scope of its own, so the app outlives the unit that waited for the click.
+        command = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--", *command]
+    return command, env
+
+
+def notify_and_open(title, text):
+    """Shows a notification and, if it is clicked, starts T3 Code through the launcher beside this
+    file. A running app takes the start over and comes forward."""
+    clicked = subprocess.run(
+        [*NOTIFY_SEND, f"--action={OPEN_ACTION}=Åpne T3 Code", "--wait", title, text],
+        capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL,
+        # notify-send reports the click's activation token only as a GLib debug message, which
+        # GLib prints among the action it writes to stdout.
+        env={**os.environ, "G_MESSAGES_DEBUG": "all"})
+    if OPEN_ACTION not in clicked.stdout.splitlines():
+        return
+    command, env = open_command(Path(__file__).resolve().parent / "t3launch.py",
+                                clicked.stdout + clicked.stderr)
+    subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 # ---------------------------------------------------------------- automatic updates
@@ -431,3 +483,10 @@ def render_desktop_entry(name, exec_argv, wm_class, icon=None, comment="Desktop 
         "",
     ]
     return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["notify-and-open"] and len(sys.argv) == 4:
+        notify_and_open(sys.argv[2], sys.argv[3])
+    else:
+        sys.exit("usage: t3platform.py notify-and-open TITLE TEXT")

@@ -173,7 +173,15 @@ def launch(config, check=False):
         return 0
     lock = t3platform.FileLock(config.launch_lock)
     if not lock.try_acquire():
-        return 0  # this launcher already runs the app
+        # Another launcher runs the app. Electron hands this start to it, which brings its window
+        # forward (the app menu, a click on a notification).
+        write_app_folder(config, build)
+        try:
+            subprocess.run(command, cwd=desktop, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, creationflags=t3platform.NO_WINDOW, timeout=60, check=False)
+        except subprocess.TimeoutExpired:
+            pass
+        return 0
     try:
         # An app already on this profile (the .deb, or a build that relaunched itself) gets this
         # start handed over by Electron, so its open database and settings are left alone.
