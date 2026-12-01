@@ -15799,6 +15799,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       prefix: `t3-claude-v2-${name}-`,
     });
     const deadStreamEnded = yield* Deferred.make<void>();
+    const offeredContinuations: Array<ProviderContinuationRequests.ProviderContinuationRequest> =
+      [];
     let opened = 0;
     const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
       instanceId: ClaudeAdapterV2.CLAUDE_DEFAULT_INSTANCE_ID,
@@ -15819,7 +15821,12 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       path: yield* Path.Path,
       random: yield* SecureRandom.SecureRandom,
       idAllocator,
-      continuationRequests: { offer: () => Effect.void },
+      continuationRequests: {
+        offer: (request) =>
+          Effect.sync(() => {
+            offeredContinuations.push(request);
+          }),
+      },
       queryRunner: {
         allocateSessionId: Effect.succeed(`native-${name}`),
         open: () =>
@@ -15881,7 +15888,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         attachments: [],
         providerTurnOrdinal,
       });
-    return { runtime, turnInput };
+    return { runtime, turnInput, offeredContinuations };
   });
 
   it.effect("shows Claude's root refusal when its query exits before the turn starts", () =>
@@ -15925,13 +15932,30 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     Effect.gen(function* () {
       const harness = yield* openAdapterWhoseFirstQueryEndsBeforeItsFirstFrame(
         "claude-query-conversation-missing",
-        Stream.fail(
-          new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
-            method: "fromAsyncIterable",
-            cause: new ClaudeAdapterV2.ClaudeConversationNotFoundError({
-              cause: new Error("Claude Code process exited with code 1"),
-            }),
+        // The CLI reports the missing conversation as a result frame before it exits.
+        Stream.make(
+          makeResultFrame({
+            uuid: "00000000-0000-4000-8000-000000002201",
+            result: "",
+            numTurns: 0,
+            subtype: "error_during_execution",
+            isError: true,
+            errors: [
+              "No conversation found with session ID: native-claude-query-conversation-missing",
+            ],
+            terminalReason: null,
           }),
+        ).pipe(
+          Stream.concat(
+            Stream.fail(
+              new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+                method: "fromAsyncIterable",
+                cause: new ClaudeAdapterV2.ClaudeConversationNotFoundError({
+                  cause: new Error("Claude Code process exited with code 1"),
+                }),
+              }),
+            ),
+          ),
         ),
       );
       const turnInput = harness.turnInput("a", 1);
@@ -15943,6 +15967,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           "could not find this conversation",
         );
       }
+      // Its history then reaches the fresh session with the next prompt, not with a wake.
+      assert.deepEqual(harness.offeredContinuations, []);
       // A failed resume is what sends the next turn to a fresh native session.
       const resumed = yield* harness.runtime
         .resumeThread({

@@ -5574,9 +5574,19 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
               attempts,
               providerTurns,
             });
-            const messageIds = [run, unsentSource].flatMap((source) =>
-              source === undefined ? [] : [source.userMessageId],
+            // A run that left its handoffs undelivered decides by its message whether they carry over.
+            const undeliveredHandoffRunIds = new Set(
+              contextHandoffs.flatMap((handoff) =>
+                handoff.status === "ready" && handoff.delivery === undefined
+                  ? [handoff.targetRunId]
+                  : [],
+              ),
             );
+            const messageIds = [
+              run,
+              unsentSource,
+              ...runs.filter((source) => undeliveredHandoffRunIds.has(source.id)),
+            ].flatMap((source) => (source === undefined ? [] : [source.userMessageId]));
             // Earlier slash command turns defer context too; isSlashCommandMessage narrows the match.
             const messages = yield* sql<PayloadRow>`
               SELECT payload_json FROM (

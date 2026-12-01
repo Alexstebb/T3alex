@@ -3362,6 +3362,127 @@ describe("orchestration v2 provider switching", () => {
       ),
   );
 
+  it.live("a buffered wake on the switched provider leaves the handoff for the next turn", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const cwd = yield* checkpointWorkspace("buffered-wake-handoff");
+        const capturedTurns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+        const originalPrompt = "Keep the release marker violet and preserve the existing API.";
+        const codexResponse = "I checked the API and found the release configuration.";
+        const wakeText = "Background task completed.";
+        const layerRegistry = ProviderAdapterRegistry.layerFromAdapters([
+          makeTestAdapter({
+            instanceId: CODEX_MODEL_SELECTION.instanceId,
+            driver: CODEX_DRIVER,
+            capabilities: CodexProviderCapabilitiesV2,
+            modelSelection: CODEX_MODEL_SELECTION,
+            responseByRunOrdinal: { 1: codexResponse },
+            capturedTurns,
+          }),
+          makeTestAdapter({
+            instanceId: CLAUDE_MODEL_SELECTION.instanceId,
+            driver: CLAUDE_DRIVER,
+            capabilities: ClaudeProviderCapabilitiesV2,
+            modelSelection: CLAUDE_MODEL_SELECTION,
+            responseByRunOrdinal: { 3: "Continued." },
+            capturedTurns,
+          }),
+        ]);
+        yield* Effect.gen(function* () {
+          const orchestrator = yield* Orchestrator.OrchestratorV2;
+          const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+          const waitForRun = (ordinal: number) =>
+            orchestrator.streamStoredEvents.pipe(
+              Stream.filter(
+                ({ event }) =>
+                  event.type === "run.updated" &&
+                  event.threadId === threadId &&
+                  event.payload.ordinal === ordinal &&
+                  event.payload.status === "completed",
+              ),
+              Stream.runHead,
+              Effect.andThen(worker.drain()),
+            );
+          const dispatchUser = (key: string, text: string, modelSelection: ModelSelection) =>
+            orchestrator.dispatch({
+              type: "message.dispatch",
+              commandId: CommandId.make(`command:wake-handoff:${key}`),
+              threadId,
+              messageId: MessageId.make(`message:wake-handoff:${key}`),
+              createdBy: "user",
+              creationSource: "web",
+              text,
+              attachments: [],
+              modelSelection,
+              dispatchMode: { type: "start_immediately" },
+            });
+          yield* orchestrator.dispatch({
+            type: "thread.create",
+            commandId: CommandId.make("command:wake-handoff:create"),
+            threadId,
+            projectId,
+            createdBy: "user",
+            creationSource: "web",
+            title: "Buffered wake provider handoff",
+            modelSelection: CODEX_MODEL_SELECTION,
+            runtimeMode: "full-access",
+            interactionMode: "default",
+            branch: null,
+            worktreePath: null,
+          });
+          yield* dispatchUser("source", originalPrompt, CODEX_MODEL_SELECTION);
+          yield* waitForRun(1);
+          yield* orchestrator.dispatch({
+            type: "message.dispatch",
+            commandId: CommandId.make("command:wake-handoff:wake"),
+            threadId,
+            messageId: MessageId.make("message:wake-handoff:wake"),
+            createdBy: "agent",
+            creationSource: "provider",
+            text: wakeText,
+            notification: {
+              source: { kind: "background_task" },
+              outcome: "updated",
+              summary: "Background activity updated",
+            },
+            attachments: [],
+            modelSelection: CLAUDE_MODEL_SELECTION,
+            dispatchMode: { type: "queue_after_active" },
+          });
+          yield* waitForRun(2);
+          const wakeTurn = (yield* Ref.get(capturedTurns)).at(-1)!;
+          assert.equal(wakeTurn.driver, CLAUDE_DRIVER);
+          assert.equal(wakeTurn.text, wakeText, "Claude drains a wake without sending its text");
+
+          yield* dispatchUser("next", "Continue", CLAUDE_MODEL_SELECTION);
+          yield* waitForRun(3);
+          const next = (yield* Ref.get(capturedTurns)).at(-1)!;
+          assert.include(next.text, originalPrompt);
+          assert.include(next.text, codexResponse);
+          assert.include(next.text, "User message:\nContinue");
+        }).pipe(
+          Effect.provide(
+            ProviderReplayHarness.layerWithRegistry(
+              {
+                name: "buffered-wake-handoff",
+                runtimePolicyOverride: {
+                  cwd,
+                  approvalPolicy: "never",
+                  sandboxPolicy: {
+                    type: "readOnly",
+                    access: { type: "fullAccess" },
+                    networkAccess: false,
+                  },
+                },
+              },
+              layerRegistry,
+            ),
+          ),
+        );
+      }),
+    ),
+  );
+
   it.live("checks the queued provider's capability while the current provider stays running", () =>
     Effect.gen(function* () {
       for (const scenario of [

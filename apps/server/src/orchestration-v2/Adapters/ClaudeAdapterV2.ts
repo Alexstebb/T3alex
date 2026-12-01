@@ -1965,11 +1965,7 @@ export const layerQueryRunner: Layer.Layer<
           Stream.tap((message) =>
             Effect.sync(() => {
               answered = true;
-              if (
-                message.type === "result" &&
-                message.subtype !== "success" &&
-                message.errors.some((error) => error.startsWith(CLAUDE_CONVERSATION_NOT_FOUND))
-              ) {
+              if (isClaudeConversationNotFoundResult(message)) {
                 conversationMissing = true;
               }
             }),
@@ -4993,6 +4989,14 @@ function isClaudeProviderContinuationTurn(
   input: ProviderAdapter.ProviderAdapterV2TurnInput,
 ): boolean {
   return input.message.createdBy === "agent" && input.message.creationSource === "provider";
+}
+
+function isClaudeConversationNotFoundResult(message: SDKMessage): boolean {
+  return (
+    message.type === "result" &&
+    message.subtype !== "success" &&
+    message.errors.some((error) => error.startsWith(CLAUDE_CONVERSATION_NOT_FOUND))
+  );
 }
 
 function isClaudePromptEchoGatedFrame(message: SDKMessage): boolean {
@@ -10438,6 +10442,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           readonly message: SDKMessage;
         }) {
           const message = wakeInput.message;
+          // A resume of a missing conversation fails its turn start; the CLI did no work to wake for.
+          if (isClaudeConversationNotFoundResult(message)) return;
           const isNotification =
             message.type === "system" && message.subtype === "task_notification";
           const isPendingTaskNotification =
