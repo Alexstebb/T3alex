@@ -615,6 +615,8 @@ class AutoUpdate(unittest.TestCase):
         self.assertEqual(t3update.auto_skip_reason(pointer, {}, "b2"), "rolled back from")
         self.assertEqual(t3update.auto_skip_reason(pointer, {"failedBuild": "b3"}, "b3"), "failed before")
         self.assertIsNone(t3update.auto_skip_reason(pointer, {"failedBuild": "b3"}, "b4"))
+        self.assertEqual(t3update.auto_skip_reason(pointer, {}, "b4", current_has_upstream=True),
+                         "current build already contains it")
 
     def test_systemd_units_quote_the_command_and_repeat_it(self):
         service, timer = t3platform.render_auto_update_units(["/usr/bin/python3", "/a b/t3update.py", "100%"], 10)

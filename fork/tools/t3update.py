@@ -541,11 +541,14 @@ def auto_state_path(config):
     return config.logs_dir / "auto-update.json"
 
 
-def auto_skip_reason(pointer, state, name):
+def auto_skip_reason(pointer, state, name, current_has_upstream=False):
     """Why the automatic run leaves `name` alone, or None to build it. A build that failed is not
-    retried every few minutes; the next push gets a fresh try."""
+    retried every few minutes; the next push gets a fresh try. A build from a local `--ref` that
+    already contains the upstream commit is not swapped back for that older commit."""
     if pointer.get("current") == name:
         return "up to date"
+    if current_has_upstream:
+        return "current build already contains it"
     if name in (pointer.get("rejected") or []):
         return "rolled back from"
     if state.get("failedBuild") == name:
@@ -608,7 +611,11 @@ def cmd_auto_run(config, args):
         name = t3core.build_name(git(config, "rev-parse", "--verify", f"{config.upstream_ref}^{{commit}}"))
         state_path = auto_state_path(config)
         state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {}
-        if auto_skip_reason(t3core.read_pointer(config.pointer_path), state, name):
+        pointer = t3core.read_pointer(config.pointer_path)
+        current = pointer.get("current")
+        current_has_upstream = bool(current) and git(
+            config, "rev-list", "--count", f"{current}..{config.upstream_ref}", check=False) == "0"
+        if auto_skip_reason(pointer, state, name, current_has_upstream):
             return EXIT_NOTHING
         log(f"==== {t3core.now_stamp()} automatic update to {name}")
         try:
