@@ -470,6 +470,73 @@ it.each([
   expect(makeDirectory).toHaveBeenCalledTimes(input.recreated ? 1 : 0);
 });
 
+it.each([
+  {
+    label: "a Windows scratch folder",
+    folder: "C:\\Users\\a\\T3\\live\\scratch\\2026-11-23-notes-d3e486d8",
+    rehomed: "/tmp/t3-home/scratch/2026-11-23-notes-d3e486d8",
+  },
+  {
+    label: "another machine's scratch folder",
+    folder: "/home/b/.t3/scratch/notes",
+    rehomed: "/tmp/t3-home/scratch/notes",
+  },
+  {
+    label: "this machine's own pruned folder",
+    folder: "/tmp/t3-home/scratch/notes",
+    rehomed: undefined,
+  },
+  { label: "a folder outside a scratch root", folder: "C:\\work\\notes", rehomed: undefined },
+  {
+    label: "a thread in another project",
+    folder: "C:\\Users\\a\\T3\\live\\scratch\\notes",
+    workspaceRoot: "/tmp/elsewhere",
+    rehomed: undefined,
+  },
+])("moves $label into this machine's No project root only when it is foreign", async (input) => {
+  const makeDirectory = vi.fn(() => Effect.void);
+  const rehomed = await Effect.gen(function* () {
+    const { rehomeScratchFolder } = yield* ThreadWorktreeRestore;
+    return yield* rehomeScratchFolder({
+      id: ThreadId.make("thread_scratch_rehome"),
+      projectId: ProjectId.make("project_scratch_rehome"),
+      worktreePath: input.folder,
+      branch: null,
+    });
+  }).pipe(
+    Effect.provide(
+      layerThreadWorktreeRestore.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            layerNoTaskFolders,
+            Layer.succeed(FileSystem.FileSystem, {
+              exists: () => Effect.succeed(false),
+              realPath: (target: string) => Effect.succeed(target),
+              makeDirectory,
+            } as never),
+            Path.layer,
+            Layer.mock(ServerConfig.ServerConfig)({
+              baseDir: "/tmp/t3-home",
+              worktreesDir: managedWorktreesDir,
+            } as ServerConfig.ServerConfig["Service"]),
+            ServerSettings.layerTest(),
+            Layer.mock(GitWorkflow.GitWorkflowService)({}),
+            Layer.mock(ProjectService.ProjectService)({
+              getById: () =>
+                Effect.succeedSome({
+                  workspaceRoot: input.workspaceRoot ?? "/tmp/t3-home/scratch",
+                } as never),
+            }),
+          ),
+        ),
+      ),
+    ),
+    Effect.runPromise,
+  );
+  expect(rehomed).toBe(input.rehomed);
+  expect(makeDirectory).toHaveBeenCalledTimes(input.rehomed === undefined ? 0 : 1);
+});
+
 function makeLocalCommandHarness(input: {
   readonly text: string;
   readonly manualContinuation?: boolean;

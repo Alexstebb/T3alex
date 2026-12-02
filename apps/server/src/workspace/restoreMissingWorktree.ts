@@ -61,6 +61,43 @@ interface WorktreeThread {
   readonly linkOrigin?: OrchestrationV2LinkOrigin | undefined;
 }
 
+// A database moved from another machine keeps that machine's scratch paths (C:\… on Linux).
+// Such a folder becomes the same-named folder in this machine's No project root.
+const makeRehomeScratchFolder = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const projects = yield* ProjectService.ProjectService;
+  const serverConfig = yield* ServerConfig.ServerConfig;
+  return Effect.fn("restoreMissingWorktree.rehomeScratchFolder")(
+    function* (thread: WorktreeThread) {
+      const folder = thread.worktreePath;
+      if (thread.branch !== null || folder === null || (yield* fileSystem.exists(folder))) return;
+      const segments = folder.split(/[\\/]/).filter((segment) => segment !== "");
+      const name = segments.at(-1);
+      if (segments.at(-2) !== "scratch" || name === undefined || name === "." || name === "..")
+        return;
+      if (name.includes(":") || path.basename(name) !== name) return;
+      const project = Option.getOrUndefined(yield* projects.getById(thread.projectId));
+      if (project === undefined) return;
+      const projectRoot = path.resolve(project.workspaceRoot);
+      const root = scratchFolderRoot(serverConfig.baseDir, path);
+      const realRoot = yield* fileSystem.realPath(root).pipe(Effect.orElseSucceed(() => root));
+      if (projectRoot !== root && projectRoot !== realRoot) return;
+      const rehomed = path.join(projectRoot, name);
+      if (rehomed === folder) return;
+      yield* fileSystem.makeDirectory(rehomed, { recursive: true });
+      yield* Effect.logWarning("moving scratch folder from another machine", {
+        threadId: thread.id,
+        from: folder,
+        to: rehomed,
+      });
+      return rehomed;
+    },
+    // The send goes on, and turn start reports the folder that is still missing.
+    Effect.orElseSucceed(() => undefined),
+  );
+});
+
 export const makeRestoreMissingWorktree = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -263,6 +300,8 @@ export class ThreadWorktreeRestore extends Context.Service<
     readonly restore: (
       thread: WorktreeThread,
     ) => Effect.Effect<void, WorktreeRecreateError | WorktreeRecreateNoBaseError>;
+    /** This machine's folder for a No project thread whose folder is another machine's. */
+    readonly rehomeScratchFolder: (thread: WorktreeThread) => Effect.Effect<string | undefined>;
     /** A checkout this service recreated for the thread whose setup has not run yet. */
     readonly takeRecreated: (threadId: ThreadId) => Effect.Effect<RecreatedWorktree | undefined>;
   }
@@ -274,6 +313,7 @@ export const layerThreadWorktreeRestore = Layer.effect(
   Effect.gen(function* () {
     const path = yield* Path.Path;
     const restore = yield* makeRestoreMissingWorktree;
+    const rehomeScratchFolder = yield* makeRehomeScratchFolder;
     // Sends restore before dispatch, so turn start finds the checkout present and runs setup from here.
     const recreated = new Map<ThreadId, RecreatedWorktree>();
     return {
@@ -283,6 +323,7 @@ export const layerThreadWorktreeRestore = Layer.effect(
           : withWorkspaceLease(path.resolve(thread.worktreePath), restore(thread));
         if (result !== undefined) recreated.set(thread.id, result);
       }),
+      rehomeScratchFolder,
       takeRecreated: Effect.fn("ThreadWorktreeRestore.takeRecreated")(function* (
         threadId: ThreadId,
       ) {

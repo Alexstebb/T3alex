@@ -789,6 +789,24 @@ const make = Effect.gen(function* () {
       Effect.andThen(orchestrator.getThreadSnapshotWindow(threadId, options)),
     );
 
+  // A thread carried over from another machine gets this machine's scratch folder before its turn.
+  const rehomeScratchThread = Effect.fn("ThreadManagementService.rehomeScratchThread")(
+    function* (thread: OrchestrationV2ThreadProjection["thread"]) {
+      if (thread.worktreePath === null || thread.branch !== null) return;
+      const rehomed = yield* worktreeRestore.rehomeScratchFolder(thread);
+      if (rehomed === undefined) return;
+      yield* orchestrator.dispatch({
+        type: "thread.metadata.update",
+        commandId: CommandId.make(`server:scratch-rehome:${thread.id}:${thread.worktreePath}`),
+        threadId: thread.id,
+        worktreePath: rehomed,
+        expectedWorktreePath: thread.worktreePath,
+      });
+    },
+    // The send goes on; turn start reports a folder that is still missing.
+    Effect.ignoreCause({ log: true }),
+  );
+
   const assertDispatchTargetEnabled = (command: OrchestrationV2ServerCommand) => {
     switch (command.type) {
       case "thread.metadata.update":
@@ -805,13 +823,14 @@ const make = Effect.gen(function* () {
             );
       case "message.dispatch":
         return orchestrator.getThreadRecords(command.threadId, []).pipe(
-          Effect.flatMap((projection) =>
+          Effect.tap((projection) =>
             assertProviderInstanceEnabled({
               projectId: projection.thread.projectId,
               commandId: command.commandId,
               instanceId: (command.modelSelection ?? projection.thread.modelSelection).instanceId,
             }),
           ),
+          Effect.flatMap((projection) => rehomeScratchThread(projection.thread)),
         );
       case "delegated_task.request":
         return orchestrator.getThreadRecords(command.parentThreadId, []).pipe(
@@ -2012,6 +2031,9 @@ const layerThreadWorktreeRestoreNoop = Layer.succeed(ThreadWorktreeRestore, {
     return Effect.void;
   }),
   takeRecreated: Effect.fn("ThreadWorktreeRestore.takeRecreated")(function () {
+    return Effect.undefined;
+  }),
+  rehomeScratchFolder: Effect.fn("ThreadWorktreeRestore.rehomeScratchFolder")(function () {
     return Effect.undefined;
   }),
 });

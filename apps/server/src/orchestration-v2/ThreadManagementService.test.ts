@@ -230,6 +230,7 @@ it.effect.each([
     Layer.provide(
       Layer.succeed(ThreadWorktreeRestore, {
         takeRecreated: () => Effect.undefined,
+        rehomeScratchFolder: () => Effect.undefined,
         restore: () =>
           Effect.fail(
             new WorktreeRecreateError({
@@ -314,6 +315,78 @@ it.effect.each([
     expect(dispatched).toEqual(running ? ["message.dispatch"] : []);
   }).pipe(Effect.provide(layerTest));
 });
+
+it.effect(
+  "a message to a thread from another machine first moves it to this machine's folder",
+  () => {
+    const threadId = ThreadId.make("thread:thread-management:rehome");
+    const foreign = "C:\\Users\\a\\T3\\live\\scratch\\notes";
+    const dispatched: Array<OrchestrationV2Command> = [];
+    const layerTest = ThreadManagementService.layerWithLegacyImporter.pipe(
+      Layer.provide(
+        Layer.succeed(ThreadWorktreeRestore, {
+          takeRecreated: () => Effect.undefined,
+          restore: () => Effect.void,
+          rehomeScratchFolder: (thread) =>
+            Effect.succeed(
+              thread.worktreePath === foreign ? "/home/a/.t3/scratch/notes" : undefined,
+            ),
+        }),
+      ),
+      Layer.provide(
+        Layer.mock(LegacyV1ThreadImporter.LegacyV1ThreadImporter)({
+          ensureTranscript: () =>
+            Effect.succeed({ importedThreadCount: 0, importedMessageCount: 0 }),
+        }),
+      ),
+      Layer.provide(Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({})),
+      Layer.provide(
+        Layer.mock(Orchestrator.OrchestratorV2)({
+          getThreadRecords: () =>
+            Effect.succeed({
+              thread: {
+                id: threadId,
+                projectId: ProjectId.make("project:thread-management:rehome"),
+                worktreePath: foreign,
+                branch: null,
+                modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "test" },
+              },
+            } as never),
+          dispatch: (command) =>
+            Effect.sync(() => {
+              dispatched.push(command);
+              return { sequence: 1, storedEvents: [] } as never;
+            }),
+        }),
+      ),
+      Layer.provide(ServerSettings.layerTest()),
+      Layer.provideMerge(layerReceiptsTest),
+    );
+
+    return Effect.gen(function* () {
+      const threads = yield* ThreadManagementService.ThreadManagementService;
+      yield* threads.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("command:thread-management:rehome"),
+        threadId,
+        messageId: MessageId.make("message:thread-management:rehome"),
+        text: "hei",
+        attachments: [],
+        dispatchMode: { type: "start_immediately" },
+        createdBy: "user",
+        creationSource: "web",
+      } as never);
+      expect(dispatched.map((command) => command.type)).toEqual([
+        "thread.metadata.update",
+        "message.dispatch",
+      ]);
+      expect(dispatched[0]).toMatchObject({
+        worktreePath: "/home/a/.t3/scratch/notes",
+        expectedWorktreePath: foreign,
+      });
+    }).pipe(Effect.provide(layerTest));
+  },
+);
 
 it.effect("waitForThread follows a restart continuation instead of the cut run", () =>
   Effect.gen(function* () {
