@@ -730,7 +730,7 @@ describe("section chat folders", () => {
 
     await userEvent.hover(screen.getByRole("button", { name: "New chat in Privat" }));
     await expect
-      .element(page.getByRole("tooltip", { name: "New chat in Privat · claude" }))
+      .element(page.getByText("New chat in Privat · claude", { exact: true }))
       .toBeVisible();
   });
 
