@@ -382,7 +382,7 @@ export function ScheduledTaskNavigation(props: {
       <div className="space-y-px py-1">
         {pinnedRows.length > 0 ? (
           <ScheduledNavigationGroup
-            title={gt("Pinned")}
+            title={gt`Pinned`}
             icon={<PinIcon />}
             {...groupProps("pinned", pinnedRows)}
           >
@@ -422,7 +422,7 @@ export function ScheduledTaskNavigation(props: {
 
         {automatic.upcoming.length > 0 ? (
           <ScheduledNavigationGroup
-            title={gt("Upcoming")}
+            title={gt`Upcoming`}
             icon={<CalendarIcon />}
             {...groupProps("upcoming", automatic.upcoming)}
           >
@@ -432,7 +432,7 @@ export function ScheduledTaskNavigation(props: {
 
         {automatic.all.length > 0 ? (
           <ScheduledNavigationGroup
-            title={gt("All tasks")}
+            title={gt`All tasks`}
             icon={<LayersIcon />}
             {...groupProps("all", automatic.all)}
           >
@@ -442,7 +442,7 @@ export function ScheduledTaskNavigation(props: {
 
         {automatic.completed.length > 0 ? (
           <ScheduledNavigationGroup
-            title={gt("Completed")}
+            title={gt`Completed`}
             icon={<CircleCheckIcon />}
             {...groupProps("completed", automatic.completed)}
           >
@@ -452,7 +452,7 @@ export function ScheduledTaskNavigation(props: {
 
         {props.rows.length === 0 ? (
           <p role="status" className="px-2 py-2 text-xs text-sidebar-muted-foreground">
-            {props.loading ? gt("Loading scheduled tasks…") : gt("No scheduled tasks")}
+            {props.loading ? gt`Loading scheduled tasks…` : gt`No scheduled tasks`}
           </p>
         ) : null}
       </div>
@@ -560,17 +560,17 @@ function ScheduledSubsection(props: {
                 size="icon-xs"
                 variant="ghost-muted"
                 className="mr-1"
-                aria-label={gt("Options for {section}", { section: props.section.name })}
+                aria-label={gt`Options for ${{ section: props.section.name }}`}
               />
             }
           >
             <EllipsisIcon aria-hidden />
           </MenuTrigger>
           <MenuPopup align="end">
-            <MenuItem onClick={props.onRename}>{gt("Rename subsection")}</MenuItem>
+            <MenuItem onClick={props.onRename}>{gt`Rename subsection`}</MenuItem>
             <MenuSeparator />
             <MenuItem variant="destructive" onClick={props.onRemove}>
-              {gt("Remove subsection")}
+              {gt`Remove subsection`}
             </MenuItem>
           </MenuPopup>
         </Menu>
@@ -657,7 +657,7 @@ function ScheduledTaskNavigationItem(props: {
               size="icon-xs"
               variant="ghost-muted"
               className="mr-1"
-              aria-label={gt("Options for {task}", { task: task.title })}
+              aria-label={gt`Options for ${{ task: task.title }}`}
             />
           }
         >
@@ -667,20 +667,20 @@ function ScheduledTaskNavigationItem(props: {
           {props.unread ? (
             <MenuItem onClick={props.onMarkRead}>
               <MailCheckIcon />
-              {gt("Mark as read")}
+              {gt`Mark as read`}
             </MenuItem>
           ) : hasFinishedScheduledRun(task) ? (
             <MenuItem onClick={props.onMarkUnread}>
               <MailIcon />
-              {gt("Mark as unread")}
+              {gt`Mark as unread`}
             </MenuItem>
           ) : null}
           <MenuItem onClick={props.onTogglePin}>
             {props.pinned ? <PinOffIcon /> : <PinIcon />}
-            {props.pinned ? gt("Unpin task") : gt("Pin task")}
+            {props.pinned ? gt`Unpin task` : gt`Pin task`}
           </MenuItem>
           <MenuSub>
-            <MenuSubTrigger>{gt("Move to subsection")}</MenuSubTrigger>
+            <MenuSubTrigger>{gt`Move to subsection`}</MenuSubTrigger>
             <MenuSubPopup>
               <SubsectionChoices
                 currentId={props.sectionId}
@@ -692,13 +692,13 @@ function ScheduledTaskNavigationItem(props: {
           {actions.canEdit ? (
             <MenuItem onClick={() => setEditing(true)}>
               <PencilIcon />
-              {gt("Edit")}
+              {gt`Edit`}
             </MenuItem>
           ) : null}
           {actions.canPause && !completedOnce ? (
             <MenuItem onClick={() => void actions.toggleEnabled(task)}>
               {task.enabled ? <PauseIcon /> : <PlayIcon />}
-              {task.enabled ? gt("Pause") : gt("Resume")}
+              {task.enabled ? gt`Pause` : gt`Resume`}
             </MenuItem>
           ) : null}
           {actions.canDelete ? (
@@ -706,7 +706,7 @@ function ScheduledTaskNavigationItem(props: {
               <MenuSeparator />
               <MenuItem variant="destructive" onClick={() => setDeleting(true)}>
                 <Trash2Icon />
-                {gt("Delete")}
+                {gt`Delete`}
               </MenuItem>
             </>
           ) : null}
@@ -753,7 +753,7 @@ function SubsectionChoices({
     <>
       <MenuItem onClick={() => onMove(null)}>
         {currentId === null ? <CheckIcon /> : <span className="size-4" />}
-        {gt("No subsection")}
+        {gt`No subsection`}
       </MenuItem>
       {sections.map((section) => (
         <MenuItem key={section.id} onClick={() => onMove(section.id)}>
@@ -776,7 +776,7 @@ function ScheduledSubsectionNameDialog(props: {
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
       <DialogPopup initialFocus={input}>
-        <DialogTitle>{props.section ? gt("Rename subsection") : gt("New subsection")}</DialogTitle>
+        <DialogTitle>{props.section ? gt`Rename subsection` : gt`New subsection`}</DialogTitle>
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -787,17 +787,17 @@ function ScheduledSubsectionNameDialog(props: {
         >
           <Input
             ref={input}
-            aria-label={gt("Subsection name")}
+            aria-label={gt`Subsection name`}
             maxLength={80}
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
           />
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
-              {gt("Cancel")}
+              {gt`Cancel`}
             </DialogClose>
             <Button type="submit" disabled={!name.trim()}>
-              {props.section ? gt("Save") : gt("Create subsection")}
+              {props.section ? gt`Save` : gt`Create subsection`}
             </Button>
           </DialogFooter>
         </form>
@@ -818,11 +818,11 @@ function ScheduledTaskStateLabel({
   const state = scheduledTaskState(task);
   const label =
     state === "completed"
-      ? gt("Completed")
+      ? gt`Completed`
       : state === "paused"
-        ? gt("Paused")
+        ? gt`Paused`
         : state === "not_started"
-          ? gt("Not started")
+          ? gt`Not started`
           : null;
   const runAt =
     task.schedule.type === "once" && state !== "completed"
@@ -830,7 +830,7 @@ function ScheduledTaskStateLabel({
           new Date(task.schedule.runAt),
         )
       : null;
-  const parts = [runAt, label, showFailed ? gt("Failed") : null].filter(Boolean);
+  const parts = [runAt, label, showFailed ? gt`Failed` : null].filter(Boolean);
   if (parts.length === 0) return null;
   return (
     <span className="shrink-0 text-3xs text-sidebar-muted-foreground">{parts.join(" · ")}</span>

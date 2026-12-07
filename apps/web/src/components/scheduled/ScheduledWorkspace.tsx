@@ -66,16 +66,16 @@ export function ScheduledWorkspace() {
 
   const emptyMessage =
     !isReady || (source && source.data === null && source.error === null)
-      ? gt("Loading scheduled tasks…")
+      ? gt`Loading scheduled tasks…`
       : taskId !== undefined
-        ? (source?.error ?? gt("Task unavailable"))
+        ? (source?.error ?? gt`Task unavailable`)
         : sources.some(({ data, error }) => data === null && error === null)
-          ? gt("Loading scheduled tasks…")
+          ? gt`Loading scheduled tasks…`
           : environmentCount > 0 && sources.length === 0
-            ? gt("Connect an environment to manage scheduled tasks.")
+            ? gt`Connect an environment to manage scheduled tasks.`
             : rows.length > 0
-              ? gt("Select a scheduled task")
-              : gt("No scheduled tasks");
+              ? gt`Select a scheduled task`
+              : gt`No scheduled tasks`;
   const noRuns = history.data !== null && runs.length === 0;
 
   return (
@@ -116,7 +116,7 @@ export function ScheduledWorkspace() {
               </div>
             </section>
             <aside
-              aria-label={gt("Runs")}
+              aria-label={gt`Runs`}
               className="hidden min-h-0 flex-col lg:flex lg:w-72 lg:shrink-0 lg:border-l xl:w-80"
             >
               <h2 className="px-4 pt-4 pb-2 text-sm font-semibold">
@@ -139,7 +139,7 @@ export function ScheduledWorkspace() {
           role="status"
         >
           <CalendarClockIcon aria-hidden className="size-5" />
-          {row ? gt("Loading runs…") : emptyMessage}
+          {row ? gt`Loading runs…` : emptyMessage}
         </div>
       )}
       {editor ? (

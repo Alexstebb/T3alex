@@ -1,4 +1,4 @@
-import { useGT } from "gt-react";
+import { useGT, part, plural } from "gt-react";
 import {
   CircleAlertIcon,
   CircleCheckIcon,
@@ -60,29 +60,19 @@ type Gt = ReturnType<typeof useGT>;
 function toneLine(gt: Gt, tone: SectionLampTone, count: number) {
   switch (tone) {
     case "approval":
-      return gt("{count, plural, one {{count} needs approval} other {{count} need approval}}", {
-        count,
-      });
+      return gt`${plural({ count }, { one: part`${{ count }} needs approval`, other: part`${{ count }} need approval` })}`;
     case "input":
-      return gt(
-        "{count, plural, one {{count} needs your answer} other {{count} need your answer}}",
-        { count },
-      );
+      return gt`${plural({ count }, { one: part`${{ count }} needs your answer`, other: part`${{ count }} need your answer` })}`;
     case "request":
-      return gt(
-        "{count, plural, one {{count} has a guest request} other {{count} have guest requests}}",
-        { count },
-      );
+      return gt`${plural({ count }, { one: part`${{ count }} has a guest request`, other: part`${{ count }} have guest requests` })}`;
     case "limited":
-      return gt("{count} hit a usage limit", { count });
+      return gt`${{ count }} hit a usage limit`;
     case "failed":
-      return gt("{count} failed", { count, $context: "chats in a sidebar section" });
+      return gt({ context: "chats in a sidebar section" })`${{ count }} failed`;
     case "done":
-      return gt("{count, plural, one {{count} unread reply} other {{count} unread replies}}", {
-        count,
-      });
+      return gt`${plural({ count }, { one: part`${{ count }} unread reply`, other: part`${{ count }} unread replies` })}`;
     case "working":
-      return gt("{count} working", { count, $context: "chats in a sidebar section" });
+      return gt({ context: "chats in a sidebar section" })`${{ count }} working`;
   }
 }
 
@@ -90,16 +80,11 @@ function lampLines(gt: Gt, lamp: SectionLamp) {
   if (lamp.waiting === 0) {
     const count = lamp.counts.working ?? 0;
     return [
-      gt("{count, plural, one {{count} chat is working} other {{count} chats are working}}", {
-        count,
-      }),
+      gt`${plural({ count }, { one: part`${{ count }} chat is working`, other: part`${{ count }} chats are working` })}`,
     ];
   }
   return [
-    gt(
-      "{count, plural, one {{count} chat is waiting for you} other {{count} chats are waiting for you}}",
-      { count: lamp.waiting },
-    ),
+    gt`${plural({ count: lamp.waiting }, { one: part`${{ count: lamp.waiting }} chat is waiting for you`, other: part`${{ count: lamp.waiting }} chats are waiting for you` })}`,
     ...SECTION_LAMP_TONES.flatMap((tone) => {
       const count = lamp.counts[tone] ?? 0;
       return count > 0 ? [toneLine(gt, tone, count)] : [];
@@ -147,7 +132,7 @@ function LampResumeButton(props: { resetAt: string; pending: boolean; onClick: (
         disabled={props.pending}
         onClick={props.onClick}
       >
-        {props.pending ? gt("Saving...") : resetPassed ? gt("Resume now") : gt("Resume at reset")}
+        {props.pending ? gt`Saving...` : resetPassed ? gt`Resume now` : gt`Resume at reset`}
       </InlineButton>
     </span>
   );
@@ -277,7 +262,7 @@ export function SidebarSectionLamp(props: {
                   className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-default disabled:opacity-60"
                 >
                   <TimerResetIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                  {gt("Resume all at reset")}
+                  {gt`Resume all at reset`}
                 </button>
               ) : null}
               {canMarkRead ? (
@@ -290,7 +275,7 @@ export function SidebarSectionLamp(props: {
                   className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent"
                 >
                   <MailCheckIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                  {gt("Mark all as read")}
+                  {gt`Mark all as read`}
                 </button>
               ) : null}
             </div>

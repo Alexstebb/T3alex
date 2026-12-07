@@ -51,8 +51,8 @@ export function SidebarCustomSectionHeader(props: {
   const { section } = props;
   const rowId = sidebarSectionRowId(section.id);
   const linked = section.projectKey !== undefined;
-  const newChatLabel = gt("New chat in {section}", { section: section.name });
-  const missingLabel = gt("This section's folder no longer exists as a project.");
+  const newChatLabel = gt`New chat in ${{ section: section.name }}`;
+  const missingLabel = gt`This section's folder no longer exists as a project.`;
 
   return (
     <li
@@ -125,10 +125,7 @@ export function SidebarCustomSectionHeader(props: {
         <TooltipPopup>
           {props.folderName === undefined
             ? newChatLabel
-            : gt("New chat in {section} · {folder}", {
-                section: section.name,
-                folder: props.folderName,
-              })}
+            : gt`New chat in ${{ section: section.name }} · ${{ folder: props.folderName }}`}
         </TooltipPopup>
       </Tooltip>
       <Menu>
@@ -138,39 +135,39 @@ export function SidebarCustomSectionHeader(props: {
               variant="ghost-muted"
               size="icon-xs"
               data-sidebar-action-for={rowId}
-              aria-label={gt("Section options for {section}", { section: section.name })}
+              aria-label={gt`Section options for ${{ section: section.name }}`}
             />
           }
         >
           <EllipsisIcon aria-hidden />
         </MenuTrigger>
         <MenuPopup align="end">
-          <MenuItem onClick={props.onRename}>{gt("Rename section")}</MenuItem>
+          <MenuItem onClick={props.onRename}>{gt`Rename section`}</MenuItem>
           <MenuItem onClick={props.onLinkFolder}>
-            {linked ? gt("Change linked folder") : gt("Link folder")}
+            {linked ? gt`Change linked folder` : gt`Link folder`}
           </MenuItem>
           {linked ? (
-            <MenuItem onClick={props.onUnlinkFolder}>{gt("Unlink folder")}</MenuItem>
+            <MenuItem onClick={props.onUnlinkFolder}>{gt`Unlink folder`}</MenuItem>
           ) : (
-            <MenuItem onClick={props.onChooseChatFolder}>{gt("Start chats in folder…")}</MenuItem>
+            <MenuItem onClick={props.onChooseChatFolder}>{gt`Start chats in folder…`}</MenuItem>
           )}
           {!linked && section.chatProjectKey !== undefined ? (
             <MenuItem onClick={props.onClearChatFolder}>
-              {gt("Stop starting chats in a folder")}
+              {gt`Stop starting chats in a folder`}
             </MenuItem>
           ) : null}
           <MenuItem disabled={props.onMarkAllRead === undefined} onClick={props.onMarkAllRead}>
-            {gt("Mark all as read")}
+            {gt`Mark all as read`}
           </MenuItem>
           <MenuSeparator />
           <MenuItem disabled={!props.canMoveUp} onClick={() => props.onMove(-1)}>
-            {gt("Move up")}
+            {gt`Move up`}
           </MenuItem>
           <MenuItem disabled={!props.canMoveDown} onClick={() => props.onMove(1)}>
-            {gt("Move down")}
+            {gt`Move down`}
           </MenuItem>
           <MenuSeparator />
-          <MenuItem onClick={props.onRemove}>{gt("Remove section")}</MenuItem>
+          <MenuItem onClick={props.onRemove}>{gt`Remove section`}</MenuItem>
         </MenuPopup>
       </Menu>
     </li>
@@ -198,7 +195,7 @@ export function SidebarSectionFolderDialog(props: {
     >
       <DialogPopup initialFocus={input}>
         <DialogTitle>
-          {props.mode === "link" ? gt("Link a project folder") : gt("Start new chats in a folder")}
+          {props.mode === "link" ? gt`Link a project folder` : gt`Start new chats in a folder`}
         </DialogTitle>
         <form
           className="flex flex-col gap-4"
@@ -212,14 +209,14 @@ export function SidebarSectionFolderDialog(props: {
                 if (failure === null) props.onClose();
                 else setError(failure);
               })
-              .catch(() => setError(gt("Could not link the folder.")))
+              .catch(() => setError(gt`Could not link the folder.`))
               .finally(() => setBusy(false));
           }}
         >
           <div className="flex items-center gap-2">
             <Input
               ref={input}
-              aria-label={gt("Project folder path")}
+              aria-label={gt`Project folder path`}
               value={path}
               disabled={busy}
               onChange={(event) => {
@@ -240,11 +237,11 @@ export function SidebarSectionFolderDialog(props: {
                       setError(null);
                     }
                   } catch {
-                    setError(gt("Could not choose a folder."));
+                    setError(gt`Could not choose a folder.`);
                   }
                 }}
               >
-                {gt("Browse…")}
+                {gt`Browse…`}
               </Button>
             ) : null}
           </div>
@@ -255,10 +252,10 @@ export function SidebarSectionFolderDialog(props: {
           ) : null}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" disabled={busy} />}>
-              {gt("Cancel")}
+              {gt`Cancel`}
             </DialogClose>
             <Button type="submit" disabled={busy || !path.trim()}>
-              {props.mode === "link" ? gt("Link folder") : gt("Use folder")}
+              {props.mode === "link" ? gt`Link folder` : gt`Use folder`}
             </Button>
           </DialogFooter>
         </form>
@@ -284,7 +281,7 @@ export function SidebarSectionNameDialog(props: {
       }}
     >
       <DialogPopup initialFocus={input}>
-        <DialogTitle>{props.section ? gt("Rename section") : gt("New section")}</DialogTitle>
+        <DialogTitle>{props.section ? gt`Rename section` : gt`New section`}</DialogTitle>
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -294,17 +291,17 @@ export function SidebarSectionNameDialog(props: {
         >
           <Input
             ref={input}
-            aria-label={gt("Section name")}
+            aria-label={gt`Section name`}
             maxLength={80}
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
           />
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>
-              {gt("Cancel")}
+              {gt`Cancel`}
             </DialogClose>
             <Button type="submit" disabled={!name.trim()}>
-              {props.section ? gt("Save") : gt("Create section")}
+              {props.section ? gt`Save` : gt`Create section`}
             </Button>
           </DialogFooter>
         </form>

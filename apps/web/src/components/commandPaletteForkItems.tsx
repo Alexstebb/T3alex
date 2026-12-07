@@ -30,7 +30,7 @@ export function useCommandPaletteForkItems(
       : [
           {
             value: "new-chat-sections",
-            label: gt("Sections"),
+            label: gt`Sections`,
             items: sidebarSections.map((section) => ({
               kind: "action",
               value: `new-chat-in-section:${section.id}`,
@@ -50,7 +50,7 @@ export function useCommandPaletteForkItems(
     kind: "action",
     value: "action:scheduled",
     searchTerms: ["schedule", "scheduled tasks", "automations", "runs"],
-    title: gt("Open Scheduled"),
+    title: gt`Open Scheduled`,
     icon: <CalendarClockIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       expandScheduledSidebar();

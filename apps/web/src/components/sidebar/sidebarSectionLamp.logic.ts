@@ -1,12 +1,12 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import {
+  hasUnseenCompletion,
+  resolveThreadListRowStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 import type { RunId } from "@t3tools/contracts";
 
 import { limitRecoveryScheduleState } from "../chat/UsageLimitRecoveryBanner";
-import {
-  hasUnseenCompletion,
-  resolveSidebarRowStatus,
-  resolveThreadLastVisitedAt,
-} from "../Sidebar.logic";
+import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 
 /**
  * Most urgent first. Upstream's closed-folder dot ranks attention, failed, unread, working;
@@ -45,7 +45,7 @@ type LimitRecoveryThread = Pick<
 > &
   Partial<Pick<EnvironmentThreadShell, "limitRecovery">>;
 
-type SectionLampThread = Parameters<typeof resolveSidebarRowStatus>[0] &
+type SectionLampThread = Parameters<typeof resolveThreadListRowStatus>[0] &
   Partial<LimitRecoveryThread>;
 
 /** What the chat's usage-limit banner sees for a thread stopped on a usage limit, or null. */
@@ -80,7 +80,7 @@ export function resumeAtResetTarget(thread: Partial<LimitRecoveryThread>) {
 
 /** The lamp state one thread contributes: the state its own sidebar row shows, or null. */
 export function sectionLampToneOfThread(thread: SectionLampThread): SectionLampTone | null {
-  const status = resolveSidebarRowStatus(thread);
+  const status = resolveThreadListRowStatus(thread);
   switch (status) {
     case "approval":
     case "input":

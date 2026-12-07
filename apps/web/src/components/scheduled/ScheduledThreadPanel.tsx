@@ -246,7 +246,7 @@ function ScheduledThreadPanel({
       </Sheet>
       {open ? (
         <aside
-          aria-label={gt("Runs")}
+          aria-label={gt`Runs`}
           className="hidden h-dvh min-h-0 w-(--scheduled-runs-width) shrink-0 flex-col border-l bg-background lg:flex"
         >
           <div
@@ -262,14 +262,14 @@ function ScheduledThreadPanel({
                     size="icon-xs"
                     variant="ghost-muted"
                     className="[-webkit-app-region:no-drag]"
-                    aria-label={gt("Hide runs")}
+                    aria-label={gt`Hide runs`}
                     onClick={() => setOpen(false)}
                   />
                 }
               >
                 <PanelRightCloseIcon aria-hidden />
               </TooltipTrigger>
-              <TooltipPopup side="bottom">{gt("Hide runs")}</TooltipPopup>
+              <TooltipPopup side="bottom">{gt`Hide runs`}</TooltipPopup>
             </Tooltip>
             <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <CalendarClockIcon aria-hidden className="size-3.5 shrink-0" />
@@ -301,14 +301,14 @@ function ScheduledThreadPanel({
                 size="icon-sm"
                 variant="ghost-muted"
                 className="lg:hidden"
-                aria-label={gt("Runs")}
+                aria-label={gt`Runs`}
                 onClick={() => setSheetOpen(true)}
               />
             }
           >
             <CalendarClockIcon aria-hidden />
           </TooltipTrigger>
-          <TooltipPopup side="left">{gt("Runs")}</TooltipPopup>
+          <TooltipPopup side="left">{gt`Runs`}</TooltipPopup>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger
@@ -317,14 +317,14 @@ function ScheduledThreadPanel({
                 size="icon-sm"
                 variant="ghost-muted"
                 className="max-lg:hidden"
-                aria-label={gt("Show runs")}
+                aria-label={gt`Show runs`}
                 onClick={() => setOpen(true)}
               />
             }
           >
             <CalendarClockIcon aria-hidden />
           </TooltipTrigger>
-          <TooltipPopup side="left">{gt("Show runs")}</TooltipPopup>
+          <TooltipPopup side="left">{gt`Show runs`}</TooltipPopup>
         </Tooltip>
       </div>
       {editing ? (

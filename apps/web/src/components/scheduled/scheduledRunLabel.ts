@@ -31,5 +31,5 @@ export function formatScheduledRunTime(
           month: "short",
           ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
         }).format(date);
-  return resolve(msg("{days} at {time}", { days, time }));
+  return resolve(msg`${{ days }} at ${{ time }}`);
 }

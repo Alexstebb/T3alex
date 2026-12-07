@@ -314,12 +314,10 @@ export function useStartSidebarSectionChat(handleNewThread: NewThreadHandler) {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt("Could not start a chat in this section"),
+            title: gt`Could not start a chat in this section`,
             description: target.project
-              ? gt("The folder “{folder}” no longer exists as a project.", {
-                  folder: target.project.workspaceRoot,
-                })
-              : gt("This section's folder no longer exists as a project."),
+              ? gt`The folder “${{ folder: target.project.workspaceRoot }}” no longer exists as a project.`
+              : gt`This section's folder no longer exists as a project.`,
           }),
         );
         openSectionFolderDialog(section.id, target.mode);
@@ -338,8 +336,8 @@ export function useStartSidebarSectionChat(handleNewThread: NewThreadHandler) {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not start a chat in this section"),
-          description: gt("Choose an available project folder for this section."),
+          title: gt`Could not start a chat in this section`,
+          description: gt`Choose an available project folder for this section.`,
         }),
       );
       return;

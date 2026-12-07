@@ -100,14 +100,14 @@ export const ScheduledSidebarGroup = memo(function ScheduledSidebarGroup() {
                   <Button
                     size="icon-xs"
                     variant="ghost-muted"
-                    aria-label={gt("New subsection")}
+                    aria-label={gt`New subsection`}
                     onClick={() => setCreatingSection(true)}
                   />
                 }
               >
                 <PlusIcon aria-hidden />
               </TooltipTrigger>
-              <TooltipPopup>{gt("New subsection")}</TooltipPopup>
+              <TooltipPopup>{gt`New subsection`}</TooltipPopup>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger
@@ -115,7 +115,7 @@ export const ScheduledSidebarGroup = memo(function ScheduledSidebarGroup() {
                   <Button
                     size="icon-xs"
                     variant="ghost-muted"
-                    aria-label={gt("Open Scheduled")}
+                    aria-label={gt`Open Scheduled`}
                     render={
                       <Link
                         to="/scheduled"
@@ -130,7 +130,7 @@ export const ScheduledSidebarGroup = memo(function ScheduledSidebarGroup() {
               >
                 <ArrowUpRightIcon aria-hidden />
               </TooltipTrigger>
-              <TooltipPopup>{gt("Open Scheduled")}</TooltipPopup>
+              <TooltipPopup>{gt`Open Scheduled`}</TooltipPopup>
             </Tooltip>
           </>
         ) : null}

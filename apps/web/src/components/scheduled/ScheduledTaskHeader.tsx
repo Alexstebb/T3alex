@@ -64,7 +64,7 @@ export function ScheduledTaskHeader(props: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not update scheduled task"),
+          title: gt`Could not update scheduled task`,
           description: String(squashAtomCommandFailure(result)),
         }),
       );
@@ -101,10 +101,10 @@ export function ScheduledTaskHeader(props: {
         {!task.enabled ? (
           <Badge variant="outline">
             {completedOnce
-              ? gt("Completed")
+              ? gt`Completed`
               : scheduledTaskState(task) === "not_started"
-                ? gt("Not started")
-                : gt("Paused")}
+                ? gt`Not started`
+                : gt`Paused`}
           </Badge>
         ) : null}
       </div>
@@ -134,7 +134,7 @@ export function ScheduledTaskHeader(props: {
               ) : (
                 <PlayIcon className="size-3.5" />
               )}
-              {task.enabled ? gt("Pause") : gt("Resume")}
+              {task.enabled ? gt`Pause` : gt`Resume`}
             </Button>
           ) : null}
           {actions.canDelete ? (

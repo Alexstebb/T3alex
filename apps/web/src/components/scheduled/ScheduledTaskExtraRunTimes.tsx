@@ -24,7 +24,7 @@ export function ScheduledTaskExtraRunTimes({
             type="time"
             nativeInput
             className="w-32"
-            aria-label={gt("Extra run time {number}", { number: index + 2 })}
+            aria-label={gt`Extra run time ${{ number: index + 2 }}`}
             value={time}
             onChange={(event) => {
               const value = event.target.value;
@@ -40,7 +40,7 @@ export function ScheduledTaskExtraRunTimes({
             type="button"
             size="icon-xs"
             variant="ghost-muted"
-            aria-label={gt("Remove run time {time}", { time })}
+            aria-label={gt`Remove run time ${{ time }}`}
             onClick={() =>
               setDraft((current) => ({
                 ...current,
@@ -56,7 +56,7 @@ export function ScheduledTaskExtraRunTimes({
         type="button"
         size="icon-xs"
         variant="ghost-muted"
-        aria-label={gt("Add run time")}
+        aria-label={gt`Add run time`}
         onClick={() =>
           setDraft((current) => ({
             ...current,

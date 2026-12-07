@@ -21,7 +21,7 @@ import {
 } from "@t3tools/contracts";
 import { isAbsolutePath } from "@t3tools/shared/path";
 import { useNavigate } from "@tanstack/react-router";
-import { useGT, useMessages } from "gt-react";
+import { useGT, useMessages, part, plural } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { cloneElement, isValidElement, useState, type ComponentProps, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -32,13 +32,18 @@ import { isElectron } from "../../env";
 import type { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { readLocalApi } from "../../localApi";
 import { useProjects, waitForProject } from "../../state/entities";
-import { useConnectedEnvironmentIds, usePrimaryEnvironmentId } from "../../state/environments";
+import {
+  readEnvironment,
+  useConnectedEnvironmentIds,
+  usePrimaryEnvironmentId,
+} from "../../state/environments";
 import { projectEnvironment } from "../../state/projects";
 import { readEnvironmentScope } from "../../state/session";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { getEnvironmentBrowsePlatform } from "../CommandPalette.logic";
 import type { SidebarSection } from "../Sidebar.logic";
-import { useSidebar } from "../ui/sidebar";
+import { useSidebarMobile } from "../ui/sidebar";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
   SidebarCustomSectionHeader,
@@ -107,7 +112,7 @@ export function useSidebarCustomSections(input: {
   const { sections } = sectionIndex;
   const gt = useGT();
   const messages = useMessages();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   const projects = useProjects();
   const folderRequest = useSectionFolderDialogRequest();
   const folderSection =
@@ -150,7 +155,7 @@ export function useSidebarCustomSections(input: {
 
   const menuItem = (threadKeys: readonly string[]): ContextMenuItem<SectionMenuAction> => ({
     id: "section:menu",
-    label: gt("Move to section"),
+    label: gt`Move to section`,
     icon: "folder-tree",
     children: [
       ...sections.map((section) => ({
@@ -158,9 +163,9 @@ export function useSidebarCustomSections(input: {
         label: section.name,
         checked: threadKeys.every((key) => sectionIdByThread.get(key) === section.id),
       })),
-      { id: "section:new", label: gt("New section"), separatorBefore: sections.length > 0 },
+      { id: "section:new", label: gt`New section`, separatorBefore: sections.length > 0 },
       ...(threadKeys.some((key) => sectionIdByThread.has(key))
-        ? [{ id: "section:clear" as const, label: gt("Remove from section") }]
+        ? [{ id: "section:clear" as const, label: gt`Remove from section` }]
         : []),
     ],
   });
@@ -206,8 +211,8 @@ export function useSidebarCustomSections(input: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not start a chat in this section"),
-          description: thrownErrorMessage(error, messages) ?? gt("An error occurred."),
+          title: gt`Could not start a chat in this section`,
+          description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
         }),
       );
     });
@@ -407,10 +412,8 @@ export function useSidebarCustomSections(input: {
                 <ChevronUpIcon aria-hidden className="size-3.5 shrink-0" />
               )}
               {kind === "more"
-                ? gt("{count, plural, one {Show {count} more} other {Show {count} more}}", {
-                    count: Math.min(group.foldedCount, SECTION_ROW_PAGE_COUNT),
-                  })
-                : gt("Show less")}
+                ? gt`${plural({ count: Math.min(group.foldedCount, SECTION_ROW_PAGE_COUNT) }, { one: part`Show ${{ count: Math.min(group.foldedCount, SECTION_ROW_PAGE_COUNT) }} more`, other: part`Show ${{ count: Math.min(group.foldedCount, SECTION_ROW_PAGE_COUNT) }} more` })}`
+                : gt`Show less`}
             </button>
           </li>
         );
@@ -475,29 +478,32 @@ function SectionFolderDialog(props: {
   const linkFolder = async (path: string) => {
     const environmentId = primaryEnvironmentId;
     if (environmentId === null) {
-      return gt("The selected environment is not connected.");
+      return gt`The selected environment is not connected.`;
     }
-    const workspaceRoot = resolveProjectPathForDispatch(path);
-    if (!isAbsolutePath(workspaceRoot)) return gt("Enter an absolute folder path.");
+    const platform = getEnvironmentBrowsePlatform(
+      readEnvironment(environmentId)?.serverConfig?.environment.platform.os,
+    );
+    const workspaceRoot = resolveProjectPathForDispatch(path, null, platform);
+    if (!isAbsolutePath(workspaceRoot)) return gt`Enter an absolute folder path.`;
     const existing = findProjectByPath(
       projects.filter((project) => project.environmentId === environmentId),
       workspaceRoot,
     );
-    if (existing?.archivedAt != null) return gt("Restore the project before linking it.");
+    if (existing?.archivedAt != null) return gt`Restore the project before linking it.`;
     const projectId = existing?.id ?? newProjectId();
     const projectKey = scopedProjectKey(scopeProjectRef(environmentId, projectId));
     if (
       mode === "link" &&
       sections.some((item) => item.id !== section.id && item.projectKey === projectKey)
     ) {
-      return gt("This project is already linked to a section.");
+      return gt`This project is already linked to a section.`;
     }
     if (!existing) {
       if (!connectedEnvironmentIds.includes(environmentId)) {
-        return gt("The selected environment is not connected.");
+        return gt`The selected environment is not connected.`;
       }
       if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) {
-        return gt("This connection cannot add projects.");
+        return gt`This connection cannot add projects.`;
       }
       const result = await createSectionProject({
         environmentId,
@@ -512,7 +518,7 @@ function SectionFolderDialog(props: {
       if (result._tag === "Failure") {
         return (
           thrownErrorMessage(squashAtomCommandFailure(result), messages) ??
-          gt("Could not link the folder.")
+          gt`Could not link the folder.`
         );
       }
       await waitForProject(scopeProjectRef(environmentId, projectId));

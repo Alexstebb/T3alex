@@ -50,7 +50,7 @@ export function useScheduledTaskActions(environmentId: EnvironmentId) {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt("Could not update scheduled task"),
+        title: gt`Could not update scheduled task`,
         description: String(squashAtomCommandFailure(result)),
       }),
     );
@@ -90,16 +90,14 @@ export function ScheduledTaskDeleteDialog(props: {
     <AlertDialog open onOpenChange={(open) => !open && !busy && props.onClose()}>
       <AlertDialogPopup>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            {gt('Delete "{title}"?', { title: props.task.title })}
-          </AlertDialogTitle>
+          <AlertDialogTitle>{gt`Delete "${{ title: props.task.title }}"?`}</AlertDialogTitle>
           <AlertDialogDescription>
-            {gt("The task and its schedule are removed. Chats from earlier runs are kept.")}
+            {gt`The task and its schedule are removed. Chats from earlier runs are kept.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" disabled={busy} />}>
-            {gt("Cancel")}
+            {gt`Cancel`}
           </AlertDialogClose>
           <Button
             variant="destructive"
@@ -110,7 +108,7 @@ export function ScheduledTaskDeleteDialog(props: {
               props.onClose();
             }}
           >
-            {gt("Delete task")}
+            {gt`Delete task`}
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
