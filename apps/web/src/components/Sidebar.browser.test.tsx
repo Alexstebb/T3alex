@@ -477,7 +477,9 @@ describe("custom sidebar sections", () => {
       stack.defer(() => {
         __setClientSettingsForTests(previousSettings);
         useThreadSelectionStore.getState().clearSelection();
+        localStorage.removeItem("t3code:sidebar:unsorted-expanded");
       });
+      localStorage.removeItem("t3code:sidebar:unsorted-expanded");
       __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled });
 
       const projects = [project("support"), project("customers")];
@@ -512,6 +514,10 @@ describe("custom sidebar sections", () => {
         await page.getByRole("textbox", { name: "Section name" }).fill("Active customers");
         await userEvent.click(page.getByRole("button", { name: "Create section" }));
         await expect.element(section).toHaveAttribute("aria-expanded", "true");
+        const unsorted = screen.getByRole("button", { name: /^Unsorted\s*2$/ });
+        await expect.element(unsorted).toHaveAttribute("aria-expanded", "false");
+        await expect.element(screen.getByText("Thread 0").first()).not.toBeInTheDocument();
+        await userEvent.click(unsorted);
 
         const rows = ["Thread 0", "Thread 1"].map((title) => screen.getByText(title).first());
         if (boringSidebarEnabled) {
@@ -540,6 +546,9 @@ describe("custom sidebar sections", () => {
       await userEvent.click(section);
       await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
       await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
+      await expect
+        .element(screen.getByRole("button", { name: /^Unsorted\s*0$/ }))
+        .toHaveAttribute("aria-expanded", "true");
       await userEvent.click(
         screen.getByRole("button", { name: "Section options for Active customers" }),
       );
@@ -555,6 +564,9 @@ describe("custom sidebar sections", () => {
         .not.toBeInTheDocument();
       await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
       await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
+      await expect
+        .element(screen.getByRole("button", { name: /^Unsorted/ }))
+        .not.toBeInTheDocument();
     },
   );
 });

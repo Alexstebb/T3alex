@@ -260,6 +260,7 @@ import { titleRegenerationToast } from "./threadTitleRegenerationToast";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { Button } from "./ui/button";
+import { CollapsibleSectionHeader } from "./ui/collapsible-section-header";
 import { isProjectPinShortcut, ProjectPinButton } from "./ProjectPinButton";
 import { blockConfirmationShortcut, isInsideKeybindingCapture } from "../shortcuts/dispatcher";
 import {
@@ -283,6 +284,7 @@ import {
   splitCustomSidebarSections,
   useSidebarSectionIndex,
   type SidebarSectionIndex,
+  UNSORTED_SECTION_DROP_TARGET,
 } from "./sidebar/sidebarSections";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -383,6 +385,8 @@ const REVEAL_ROW_CLASS_NAME =
 const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
+const UNSORTED_SECTION_EXPANDED_KEY = "t3code:sidebar:unsorted-expanded";
+const UNSORTED_ROW = "shelf:unsorted";
 
 const inboxReturns = createInboxReturnTracker();
 
@@ -1566,6 +1570,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     newThreadContext,
     connectedEnvironmentIds,
   });
+  const [unsortedExpanded, setUnsortedExpanded] = useLocalStorage(
+    UNSORTED_SECTION_EXPANDED_KEY,
+    false,
+    Schema.Boolean,
+  );
+  const showUnsorted = customSections.hasSections;
+  const unsortedCollapsed = showUnsorted && !unsortedExpanded;
   // Draft rows sit above the threads, so jumps and traversal reach them first.
   // Search hides them, so they drop out while it is open.
   const listedDraftIds = isSearchingThreads ? EMPTY_DRAFT_IDS : draftIds;
@@ -2221,7 +2232,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const pinnedRows = rowsOf(pinnedThreads, "pinned");
     items.push(...pinnedRows);
     items.push({ kind: "marker", marker: "pinned-divider" });
-    const activeRows = rowsOf(activeThreads, "active");
+    const activeRows = rowsOf(
+      unsortedCollapsed
+        ? activeThreads.filter((thread) => threadShellKey(thread) === routeRowThreadKey)
+        : activeThreads,
+      "active",
+    );
     items.push({ kind: "marker", marker: "active-placeholder" });
     items.push(...activeRows);
     if (workingThreads.length > 0) {
@@ -2280,6 +2296,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     workingShelfExpanded,
     snoozedShelfExpanded,
     settledShelfExpanded,
+    unsortedCollapsed,
     showEmptyState,
   ].join(":");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
@@ -3783,6 +3800,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       section: SidebarSection,
                       // The tree row of the project folder this row sits in.
                       folderRow?: string,
+                      navigationParent = folderRow,
                     ) => {
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
@@ -3811,7 +3829,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           variant={rowVariant}
                           layout={rowLayout}
                           navigationParent={
-                            folderRow ??
+                            navigationParent ??
                             (section === "working" || section === "snoozed" || section === "settled"
                               ? `shelf:${section}`
                               : undefined)
@@ -3893,10 +3911,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       );
                     };
                     const from = isContextDrag ? null : (dragState?.activeSection ?? null);
-                    const items: ReactNode[] = [
+                    const draftBlock = (
                       <SidebarDraftBlock
                         key="draft-sessions"
-                        draftIds={customSections.unassignedDraftIds}
+                        draftIds={
+                          unsortedCollapsed
+                            ? customSections.unassignedDraftIds.filter(
+                                (draftId) => draftId === routeDraftIdForRows,
+                              )
+                            : customSections.unassignedDraftIds
+                        }
+                        navigationParent={showUnsorted ? UNSORTED_ROW : undefined}
                         routeDraftComposer={routeDraftComposer}
                         terminalLabels={draftTerminalLabels}
                         jumpLabelByDraftId={draftJumpLabelById}
@@ -3907,13 +3932,28 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         layout={rowLayout}
                         onNavigateToDraft={navigateToDraft}
                         onDraftContextMenu={handleDraftContextMenu}
-                      />,
-                    ];
+                      />
+                    );
+                    const items: ReactNode[] = showUnsorted ? [] : [draftBlock];
                     for (const item of sidebarListItems) {
                       if (item.kind === "thread") {
                         // Folders draw active rows in their own place below.
-                        if (projectFolders !== null && item.section === "active") continue;
-                        items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
+                        const inUnsorted = showUnsorted && item.section === "active";
+                        if (
+                          projectFolders !== null &&
+                          item.section === "active" &&
+                          !unsortedCollapsed
+                        ) {
+                          continue;
+                        }
+                        items.push(
+                          renderThreadRow(
+                            threadByKey.get(item.key)!,
+                            item.section,
+                            undefined,
+                            inUnsorted ? UNSORTED_ROW : undefined,
+                          ),
+                        );
                         continue;
                       }
                       if (item.marker === "active-placeholder") {
@@ -3921,12 +3961,46 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         items.push(
                           ...customSections.renderSections(
                             renderThreadRow,
-                            items[0],
+                            draftBlock,
                             dragState?.targetCustomSectionId ?? null,
                           ),
                         );
+                        if (showUnsorted) {
+                          const isDropTarget =
+                            dragState?.targetCustomSectionId === UNSORTED_SECTION_DROP_TARGET;
+                          items.push(
+                            <li
+                              key={UNSORTED_ROW}
+                              data-thread-selection-safe
+                              data-sidebar-section-drop={UNSORTED_SECTION_DROP_TARGET}
+                              className="mx-0.5 mt-2 list-none"
+                            >
+                              <CollapsibleSectionHeader
+                                data-sidebar-row={UNSORTED_ROW}
+                                expanded={unsortedExpanded}
+                                onClick={() => setUnsortedExpanded((value) => !value)}
+                                tone={isDropTarget ? "accent" : "emphasized"}
+                                accessory={
+                                  <span className="font-normal tabular-nums">
+                                    {activeThreads.length +
+                                      customSections.unassignedDraftIds.length}
+                                  </span>
+                                }
+                              >
+                                {gt({
+                                  context: "sidebar section for threads without a custom section",
+                                })`Unsorted`}
+                              </CollapsibleSectionHeader>
+                            </li>,
+                            draftBlock,
+                          );
+                        }
                       }
-                      if (projectFolders !== null && item.marker === "active-placeholder") {
+                      if (
+                        projectFolders !== null &&
+                        !unsortedCollapsed &&
+                        item.marker === "active-placeholder"
+                      ) {
                         for (const folder of projectFolders) {
                           const folderRow = sidebarFolderRowId(folder.group.projectKey);
                           const showMore = !folder.collapsed && folder.hiddenThreads.length > 0;
@@ -3934,6 +4008,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarProjectFolderHeader
                               key={`project-folder:${folder.group.projectKey}`}
                               group={folder.group}
+                              navigationParent={showUnsorted ? UNSORTED_ROW : undefined}
                               collapsed={folder.collapsed}
                               hiddenThreads={folder.hiddenThreads}
                               onToggle={toggleProjectFolder}

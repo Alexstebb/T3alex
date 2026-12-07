@@ -551,6 +551,7 @@ const SECTION_MEMBER_DRAG_ENABLED = { draggable: false, droppable: true } as con
 const SECTION_MEMBER_DRAG_DISABLED = { draggable: true, droppable: true } as const;
 
 export type SidebarSectionDragRole = "row" | "member";
+export const UNSORTED_SECTION_DROP_TARGET = "section:clear";
 
 export function sectionSortableDisabled(role: SidebarSectionDragRole, sortableDisabled: boolean) {
   if (role === "member") {

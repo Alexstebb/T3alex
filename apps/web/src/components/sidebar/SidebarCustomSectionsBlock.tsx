@@ -63,6 +63,7 @@ import {
   showMoreSectionRows,
   sidebarSectionChatProject,
   sidebarSectionRowId,
+  UNSORTED_SECTION_DROP_TARGET,
   useSectionFolderDialogRequest,
   useSidebarSectionThreads,
   useStartSidebarSectionChat,
@@ -247,8 +248,12 @@ export function useSidebarCustomSections(input: {
       (ownsRowDrag(drag.activeKey, draggableThreadKeys) || drag.targetCustomSectionId !== null),
     dropTargetAt: (list: HTMLElement | null, point: { readonly x: number; readonly y: number }) =>
       hasSections ? customSectionAtPoint(list, point, sectionIdByThread) : null,
-    dropThreads: (threadKeys: readonly string[], sectionId: string) =>
-      setSidebarSections((current) => moveThreadsToSidebarSection(current, threadKeys, sectionId)),
+    dropThreads: (threadKeys: readonly string[], sectionId: string) => {
+      const destination = sectionId === UNSORTED_SECTION_DROP_TARGET ? null : sectionId;
+      const moving =
+        destination === null ? threadKeys.filter((key) => sectionIdByThread.has(key)) : threadKeys;
+      setSidebarSections((current) => moveThreadsToSidebarSection(current, moving, destination));
+    },
     /**
      * Wraps a context menu so it offers "Move to section" (first, or before `insertBefore`)
      * and handles that pick itself, resolving null as a dismissed menu does.

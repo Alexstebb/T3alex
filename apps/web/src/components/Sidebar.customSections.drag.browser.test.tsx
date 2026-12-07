@@ -43,6 +43,9 @@ it.each([false, true])(
   "drops a thread onto a closed section and then into another section's list (project folders: %s)",
   async (boringSidebarEnabled) => {
     await page.viewport(1400, 900);
+    using storage = new DisposableStack();
+    localStorage.removeItem("t3code:sidebar:unsorted-expanded");
+    storage.defer(() => localStorage.removeItem("t3code:sidebar:unsorted-expanded"));
     using _styles = mountAppStyles();
     const realNow = performance.now.bind(performance);
     let clockOffset = 0;
@@ -75,15 +78,25 @@ it.each([false, true])(
     await using _app = await render(<AppRoot router={router} />, { router: false });
     const support = page.getByRole("button", { name: "Support", exact: true });
     const waiting = page.getByRole("button", { name: "Waiting on customer", exact: true });
+    const unsorted = page.getByRole("button", { name: /^Unsorted/ });
     const groupedRow = (title: string) =>
       page.getByTestId("sidebar-row-folder").filter({ hasText: title });
     const ungrouped = page
       .getByTestId(boringSidebarEnabled ? "sidebar-row-folder" : "sidebar-row-card")
       .filter({ hasText: moving.title });
-    await expect.element(ungrouped).toBeVisible();
-    await expect.element(support).toHaveAttribute("aria-expanded", "false");
+    await expect
+      .element(page.getByRole("button", { name: /^Unsorted\s*2$/ }))
+      .toHaveAttribute("aria-expanded", "false");
+    await expect.element(ungrouped).not.toBeInTheDocument();
+    await expect
+      .element(page.getByTestId("sidebar-row-card").filter({ hasText: first.title }))
+      .toHaveAttribute("data-sidebar-parent", "shelf:unsorted");
     // Initial hydration can shift rows under the pointer and temporarily reject the press.
     clockOffset += 550;
+    await userEvent.click(unsorted);
+    await expect.element(unsorted).toHaveAttribute("aria-expanded", "true");
+    await expect.element(ungrouped).toBeVisible();
+    await expect.element(support).toHaveAttribute("aria-expanded", "false");
 
     await userEvent.dragAndDrop(ungrouped, support);
     expect(getClientSettings().sidebarCustomSections[0]?.threadKeys).toContain(
@@ -98,5 +111,12 @@ it.each([false, true])(
     await expect.element(waiting).toHaveAttribute("aria-expanded", "true");
     await userEvent.dragAndDrop(moved, groupedRow(destination.title));
     await expect.element(moved).toHaveAttribute("data-sidebar-parent", "custom-section:waiting");
+
+    await userEvent.click(unsorted);
+    await userEvent.dragAndDrop(moved, unsorted);
+    await expect.element(moved).not.toBeInTheDocument();
+    await expect.element(unsorted).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(unsorted);
+    await expect.element(ungrouped).toBeVisible();
   },
 );
