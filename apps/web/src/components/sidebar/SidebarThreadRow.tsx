@@ -42,6 +42,7 @@ import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
   AlarmClockIcon,
   AlarmClockOffIcon,
+  ArchiveIcon,
   ArrowRightLeftIcon,
   BotIcon,
   CheckIcon,
@@ -106,6 +107,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-status";
 import {
   animateSidebarLayoutChanges,
+  canArchiveFromSidebar,
   resolveSidebarRowAccessibility,
   type SidebarDropVerb,
   resolveThreadLastVisitedAt,
@@ -715,6 +717,7 @@ type SidebarThreadRowProps = {
     source: ContextMenuSource,
   ) => void;
   onSettle: (threadRef: ScopedThreadRef) => void;
+  onArchive?: (threadRef: ScopedThreadRef) => void;
   onActionSweepStart: (
     threadRef: ScopedThreadRef,
     action: SidebarSweepAction,
@@ -1141,6 +1144,45 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   }
   const showSnoozeButton =
     canTriageThread && props.snoozeSupported && canSnooze(thread, { now: snoozeGateNow });
+  const showArchiveButton =
+    props.onArchive !== undefined &&
+    canOperateThread &&
+    canArchiveFromSidebar(thread, snoozeGateNow);
+  const quickActionLabel = showArchiveButton ? messages(msg("Archive thread")) : gt`Settle thread`;
+  const renderQuickAction = (showLabel: boolean) => (
+    <SharedTooltipTrigger
+      side="right"
+      render={
+        <button
+          type="button"
+          aria-label={quickActionLabel}
+          onClick={
+            showArchiveButton
+              ? (event) => {
+                  event.stopPropagation();
+                  props.onArchive?.(threadRef);
+                }
+              : handleSettleClick
+          }
+          onPointerDown={
+            showArchiveButton ? (event) => event.stopPropagation() : handleActionPointerDown
+          }
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent text-xs text-muted-foreground hover:text-foreground",
+            showLabel ? "-mr-1 px-1.5" : "px-2",
+          )}
+        />
+      }
+      label={showArchiveButton ? quickActionLabel : <T>Settle thread</T>}
+    >
+      {showArchiveButton ? (
+        <ArchiveIcon className="size-3.5" />
+      ) : (
+        <CheckIcon className={showLabel ? "size-3.5" : "size-3"} />
+      )}
+      {showLabel ? showArchiveButton ? gt`Archive` : <T>Settle</T> : null}
+    </SharedTooltipTrigger>
+  );
   // Closing here, not just masking, keeps the menu from reopening when the button returns.
   if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
   const snoozeMenuOpen = snoozeMenuOpenRaw && showSnoozeButton;
@@ -1911,9 +1953,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <AlarmClockOffIcon className="mb-px size-3" />
                     </button>
                   )
-                ) : !props.settlementSupported &&
+                ) : !showArchiveButton &&
+                  !props.settlementSupported &&
                   (variantAction === "unsettle" || !showSnoozeButton) ? null : variantAction ===
-                  "unsettle" ? (
+                    "unsettle" && !showArchiveButton ? (
                   <SharedTooltipTrigger
                     side="right"
                     render={
@@ -1945,7 +1988,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       snoozeMenuOpen && "pointer-events-auto static opacity-100",
                     )}
                   >
-                    {showSnoozeButton ? (
+                    {variantAction === "settle" && showSnoozeButton ? (
                       <SnoozeMenuButton
                         open={snoozeMenuOpen}
                         onOpenChange={setSnoozeMenuOpen}
@@ -1954,27 +1997,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         environmentId={thread.environmentId}
                       />
                     ) : null}
-                    {props.settlementSupported ? (
-                      <SharedTooltipTrigger
-                        side="right"
-                        render={
-                          <button
-                            type="button"
-                            aria-label={gt`Settle thread`}
-                            onClick={handleSettleClick}
-                            onPointerDown={handleActionPointerDown}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-2 text-xs text-muted-foreground hover:text-foreground"
-                          />
-                        }
-                        label={
-                          <>
-                            <T>Settle thread</T>
-                          </>
-                        }
-                      >
-                        <CheckIcon className="size-3" />
-                      </SharedTooltipTrigger>
-                    ) : null}
+                    {showArchiveButton || props.settlementSupported
+                      ? renderQuickAction(false)
+                      : null}
                   </span>
                 )}
                 {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
@@ -2089,7 +2114,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
                   ) : null}
                 </span>
-                {props.settlementSupported || showSnoozeButton || hasUnsentDraft ? (
+                {showArchiveButton ||
+                props.settlementSupported ||
+                showSnoozeButton ||
+                hasUnsentDraft ? (
                   <span
                     className={cn(
                       // Mouse clicks leave Settle focused; focus-within would pin controls over
@@ -2126,28 +2154,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         environmentId={thread.environmentId}
                       />
                     ) : null}
-                    {props.settlementSupported ? (
-                      <SharedTooltipTrigger
-                        side="right"
-                        render={
-                          <button
-                            type="button"
-                            aria-label={gt`Settle thread`}
-                            onClick={handleSettleClick}
-                            onPointerDown={handleActionPointerDown}
-                            className="-mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground"
-                          />
-                        }
-                        label={
-                          <>
-                            <T>Settle thread</T>
-                          </>
-                        }
-                      >
-                        <CheckIcon className="size-3.5" />
-                        <T>Settle</T>
-                      </SharedTooltipTrigger>
-                    ) : null}
+                    {showArchiveButton || props.settlementSupported
+                      ? renderQuickAction(true)
+                      : null}
                   </span>
                 ) : null}
                 {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}

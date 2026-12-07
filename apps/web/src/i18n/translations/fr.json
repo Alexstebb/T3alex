@@ -23272,5 +23272,7 @@
   "4a01b3fae44ddc1d": [["count"], " en cours"],
   "ecca97d3f75d36ca": ["Le dossier « ", ["folder"], " » n’existe plus en tant que projet."],
   "6eb3e08a6f9ed3e4": "Choisissez un dossier de projet disponible pour cette section.",
-  "1d378c7e35fe00eb": "Non classés"
+  "1d378c7e35fe00eb": "Non classés",
+  "9880288bddc83b5a": ["Archiver (", ["count"], ")"],
+  "a5f5a7f14358cbe7": "Archiver les conversations sélectionnées ?"
 }

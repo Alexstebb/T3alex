@@ -23236,5 +23236,7 @@
   "4a01b3fae44ddc1d": [["count"], " in Arbeit"],
   "ecca97d3f75d36ca": ["Der Ordner „", ["folder"], "“ existiert nicht mehr als Projekt."],
   "6eb3e08a6f9ed3e4": "Wähle einen verfügbaren Projektordner für diesen Abschnitt.",
-  "1d378c7e35fe00eb": "Unsortiert"
+  "1d378c7e35fe00eb": "Unsortiert",
+  "9880288bddc83b5a": ["Archivieren (", ["count"], ")"],
+  "a5f5a7f14358cbe7": "Ausgewählte Threads archivieren?"
 }

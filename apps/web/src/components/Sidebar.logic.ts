@@ -3,6 +3,7 @@ import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environ
 import {
   resolveThreadConnectionStatus,
   resolveThreadWorkingStartedAt,
+  threadRuntimeCanArchive,
 } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import {
@@ -34,6 +35,7 @@ import type { SidebarProjectSortOrder, SidebarThreadSortOrder } from "@t3tools/c
 import type { AsyncResult } from "effect/reactivity";
 import {
   effectiveSnoozed,
+  hasQueuedTurnStart,
   hasUnseenRunFailure,
   type ThreadSnoozeShell,
 } from "@t3tools/client-runtime/state/thread-settled";
@@ -61,6 +63,23 @@ import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPic
 import { shortcutModifierStore } from "../shortcutModifierState";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
+
+export function canArchiveFromSidebar(thread: SidebarThreadSummary, now: string): boolean {
+  return (
+    thread.archivedAt === null &&
+    threadRuntimeCanArchive(thread.runtime) &&
+    thread.runtime?.activeRunId == null &&
+    !hasQueuedTurnStart(thread, { now }) &&
+    thread.runtime?.status !== "waiting" &&
+    !thread.remoteWorking &&
+    !thread.hasPendingApprovals &&
+    !thread.hasPendingUserInput &&
+    thread.pendingSubagentRequest == null &&
+    (thread.pendingGuestMessageCount ?? 0) === 0 &&
+    (thread.runningSubagentCount ?? 0) === 0 &&
+    !backgroundWorkHoldsCompletion(thread.pendingBackgroundTasks)
+  );
+}
 
 export function shouldNavigateAfterThreadPark(input: {
   readonly threadKey: string;

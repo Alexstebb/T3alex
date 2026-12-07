@@ -40,6 +40,7 @@ import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { makeThreadFixture } from "../test-fixtures";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
+import { useThreadUndoNotice } from "../hooks/showThreadUndoNotice";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { I18nProvider } from "../i18n/I18nProvider";
@@ -51,6 +52,8 @@ import {
   useServerConfigs,
 } from "../state/entities";
 import { useEnvironmentIdentities } from "../state/environments";
+import * as session from "../state/session";
+import { threadEnvironment } from "../state/threads";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -232,6 +235,88 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
     title: `Thread ${index}`,
   });
 }
+
+describe("sidebar archive", () => {
+  it.each(["hover", "selection"] as const)(
+    "archives finished threads from %s with Undo",
+    async (entry) => {
+      using stack = new DisposableStack();
+      const previousSettings = getClientSettings();
+      const selection = useThreadSelectionStore.getState();
+      selection.clearSelection();
+      stack.defer(() => {
+        selection.clearSelection();
+        __setClientSettingsForTests(previousSettings);
+      });
+      __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, confirmThreadArchive: true });
+      const activeProject = project("archive-test");
+      const threads = [0, 1, 2].map((index) => ({
+        ...threadShell(activeProject.id, index),
+        hasPendingUserInput: index === 2,
+      }));
+      const keys = threads.map((thread) =>
+        scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+      );
+      for (const key of keys) stack.defer(() => ThreadUndo.invalidate("archive", key));
+      const archive = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+      const unarchive = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+      const confirm = vi.fn().mockResolvedValue(true);
+      const show = vi.fn().mockResolvedValue("archive");
+      using _projects = vi.spyOn(projectEntities, "useProjects").mockReturnValue([activeProject]);
+      using _threads = vi.spyOn(projectEntities, "useQuietThreadShells").mockReturnValue(threads);
+      using _shell = vi
+        .spyOn(projectEntities, "readThreadShell")
+        .mockImplementation((ref) => threads.find((thread) => thread.id === ref.threadId) ?? null);
+      using _operate = vi.spyOn(session, "useEnvironmentScope").mockReturnValue(true);
+      using _scope = vi.spyOn(session, "readEnvironmentScope").mockReturnValue(true);
+      using _api = vi
+        .spyOn(await import("../localApi"), "readLocalApi")
+        .mockReturnValue({ contextMenu: { show }, dialogs: { confirm } } as unknown as LocalApi);
+      const otherCommand = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+      vi.mocked(useOrchestrationCommand).mockImplementation((command) => {
+        if (command === threadEnvironment.archive) return archive;
+        if (command === threadEnvironment.unarchive) return unarchive;
+        return otherCommand;
+      });
+      stack.defer(() => vi.mocked(useOrchestrationCommand).mockReset());
+      await using screen = await render(
+        <SidebarProvider>
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </SidebarProvider>,
+      );
+      await expect.element(screen.getByText("Thread 2", { exact: true })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Archive thread", exact: true }).all(),
+      ).toHaveLength(2);
+      const count = entry === "hover" ? 1 : 2;
+      if (entry === "hover") {
+        await userEvent.click(
+          screen.getByRole("button", { name: "Archive thread", exact: true }).first(),
+        );
+      } else {
+        await act(() => {
+          for (const key of keys) selection.toggleThread(key, null);
+        });
+        await userEvent.click(screen.getByText("Thread 2", { exact: true }), { button: "right" });
+        expect(show).toHaveBeenCalledWith(
+          expect.arrayContaining([
+            expect.objectContaining({ id: "archive", label: "Archive (2)" }),
+          ]),
+          expect.anything(),
+          expect.anything(),
+        );
+      }
+      await vi.waitFor(() => expect(useThreadUndoNotice.getState().notice?.count).toBe(count));
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(archive).toHaveBeenCalledTimes(count);
+      expect(archive).not.toHaveBeenCalledWith(
+        expect.objectContaining({ input: { threadId: threads[2]!.id } }),
+      );
+      await act(() => useThreadUndoNotice.getState().notice!.undo());
+      expect(unarchive).toHaveBeenCalledTimes(count);
+    },
+  );
+});
 
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads

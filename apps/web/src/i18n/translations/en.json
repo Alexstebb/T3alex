@@ -22875,5 +22875,7 @@
   "4a01b3fae44ddc1d": [["count"], " working"],
   "ecca97d3f75d36ca": ["The folder “", ["folder"], "” no longer exists as a project."],
   "6eb3e08a6f9ed3e4": "Choose an available project folder for this section.",
-  "1d378c7e35fe00eb": "Unsorted"
+  "1d378c7e35fe00eb": "Unsorted",
+  "9880288bddc83b5a": ["Archive (", ["count"], ")"],
+  "a5f5a7f14358cbe7": "Archive selected threads?"
 }
