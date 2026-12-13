@@ -218,9 +218,11 @@ export function useSidebarCustomSections(input: {
       );
     });
   };
-  // A row that only a section can take skips the built-in shelf drop.
+  // A row that only a section can take skips the built-in shelf drop. Group headings
+  // (`group:<section>:<id>`) are never thread keys but reorder through the built-in drop.
   const ownsRowDrag = (activeKey: string, draggableThreadKeys: ReadonlySet<string>) =>
-    renderedThreadKeys.has(activeKey) || !draggableThreadKeys.has(activeKey);
+    !activeKey.startsWith("group:") &&
+    (renderedThreadKeys.has(activeKey) || !draggableThreadKeys.has(activeKey));
 
   return {
     sectionIndex,

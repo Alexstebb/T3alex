@@ -37,17 +37,21 @@ export function nextScheduledRunAt(
 
   const weekdays =
     schedule.weekdays && schedule.weekdays.length > 0 ? new Set(schedule.weekdays) : null;
+  const fromWeekday = DateTime.toParts(from).weekDay;
   let earliest: DateTime.DateTime | null = null;
   for (const value of fixedTimesOfDay(schedule)) {
     const time = parseTimeOfDay(value);
     if (time === null) continue;
-    for (let offset = 0; offset <= 7; offset += 1) {
-      // Resolve the wall time afresh so a fall-back hour's slot only fires once.
-      const candidate = DateTime.mutate(DateTime.add(from, { days: offset }), (date) =>
-        date.setUTCHours(time.hour, time.minute, 0, 0),
-      );
+    for (let offset = -1; offset <= 7; offset += 1) {
+      if (weekdays !== null && !weekdays.has((fromWeekday + offset + 7) % 7)) continue;
+      // Set day and time together so the zone resolves once, for the final wall time: an
+      // intermediate time in a DST gap could shift the weekday, and keeping the offset of
+      // `from` would pick the repeated fall-back hour twice.
+      const candidate = DateTime.mutate(from, (date) => {
+        date.setUTCDate(date.getUTCDate() + offset);
+        date.setUTCHours(time.hour, time.minute, 0, 0);
+      });
       if (DateTime.toEpochMillis(candidate) <= DateTime.toEpochMillis(from)) continue;
-      if (weekdays !== null && !weekdays.has(DateTime.toParts(candidate).weekDay)) continue;
       if (earliest === null || DateTime.toEpochMillis(candidate) < DateTime.toEpochMillis(earliest))
         earliest = candidate;
       break;
