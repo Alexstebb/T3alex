@@ -154,13 +154,11 @@ export function SidebarSectionLamp(props: {
   const { lamp } = props;
   const [open, setOpen] = useState(false);
   const [resuming, setResuming] = useState<ReadonlySet<string>>(() => new Set());
-  const runResume = async (keys: readonly string[], run: () => Promise<void>) => {
+  const runResume = (keys: readonly string[], run: () => Promise<void>) => {
     setResuming((current) => new Set([...current, ...keys]));
-    try {
-      await run();
-    } finally {
-      setResuming((current) => new Set([...current].filter((key) => !keys.includes(key))));
-    }
+    return run().finally(() =>
+      setResuming((current) => new Set([...current].filter((key) => !keys.includes(key)))),
+    );
   };
   const [heading = "", ...details] = lampLines(gt, lamp);
   const label = [heading, ...details].join(", ");
