@@ -3,6 +3,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { resolveThreadListRowStatus } from "@t3tools/client-runtime/state/thread-status";
 import { isListedThreadLineage } from "@t3tools/contracts";
+import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 
 import { sectionLampToneOfVisitedThread } from "../../sidebar/sidebarSectionLamp.logic";
 
@@ -14,6 +15,8 @@ export const CLEANUP_PROTECTION_REASONS = [
   "uncertain",
   "active",
   "running",
+  "limitStopped",
+  "backgroundLeftover",
   "needsYou",
   "unread",
   "pinned",
@@ -29,8 +32,16 @@ export const CLEANUP_PROTECTION_REASONS = [
 
 export type CleanupProtectionReason = (typeof CLEANUP_PROTECTION_REASONS)[number];
 
+/** Protections the manual cleanup can waive when the user opts in. */
+export type CleanupWaiver = "unread" | "grouped";
+
 export type CleanupVerdict =
-  | { readonly eligible: true; readonly lastActivityMs: number }
+  | {
+      readonly eligible: true;
+      readonly lastActivityMs: number;
+      /** The opted-in waivers this chat needed; empty when it qualifies on its own. */
+      readonly waived: ReadonlyArray<CleanupWaiver>;
+    }
   | { readonly eligible: false; readonly reason: CleanupProtectionReason };
 
 export interface CleanupContext {
@@ -49,6 +60,8 @@ export interface CleanupContext {
   /** Thread keys that other chats point to as parent, or that delegated work. */
   readonly parentThreadKeys: ReadonlySet<string>;
   readonly localLastVisitedAt: (threadKey: string) => string | undefined;
+  /** Manual cleanup only; the automatic rules never pass it. */
+  readonly waive?: { readonly unread?: boolean; readonly grouped?: boolean };
 }
 
 export type CleanupThread = Pick<
@@ -143,17 +156,27 @@ function needsUser(thread: CleanupThread): boolean {
   );
 }
 
-function isBusy(thread: CleanupThread): boolean {
-  return (
+/**
+ * Why a chat counts as busy. Real work in progress comes first; a usage-limit stop and
+ * leftover background commands are reported apart, since a restart can leave them behind.
+ */
+function busyReason(
+  thread: CleanupThread,
+): "running" | "limitStopped" | "backgroundLeftover" | null {
+  if (
     !threadRuntimeCanArchive(thread.runtime) ||
     thread.runtime?.activeRunId != null ||
     thread.blockedOnThreadWait === true ||
     thread.remoteWorking === true ||
     (thread.runningSubagentCount ?? 0) > 0 ||
-    thread.pendingBackgroundTasks.length > 0 ||
     thread.titleRegeneration != null ||
-    thread.limitRecovery != null
-  );
+    backgroundWorkHoldsCompletion(thread.pendingBackgroundTasks)
+  ) {
+    return "running";
+  }
+  if (thread.limitRecovery != null) return "limitStopped";
+  if (thread.pendingBackgroundTasks.length > 0) return "backgroundLeftover";
+  return null;
 }
 
 /**
@@ -173,22 +196,32 @@ export function evaluateCleanupCandidate(
   const activity = lastActivityMs(thread);
   if (activity === null || parseMs(thread.createdAt) === null) return reject("uncertain");
   if (key === context.activeThreadKey) return reject("active");
-  if (isBusy(thread)) return reject("running");
+  const busy = busyReason(thread);
+  if (busy !== null) return reject(busy);
   if (needsUser(thread)) return reject("needsYou");
 
+  const waived: CleanupWaiver[] = [];
   const visitedAt = context.localLastVisitedAt(key);
   const lastVisited = thread.lastVisitedAt === undefined ? visitedAt : thread.lastVisitedAt;
+  const visitedMs = lastVisited == null ? null : parseMs(lastVisited);
+  if (lastVisited != null && visitedMs === null) return reject("unread");
+  const tone = sectionLampToneOfVisitedThread(thread, visitedAt);
+  // Anything but an unseen clean finish (a failure, a limit) stays protected.
+  if (tone !== null && tone !== "done") return reject("unread");
   // Never opened, or opened before the last reply: the user has not seen how it ended.
-  if (lastVisited == null) return reject("unread");
-  const visitedMs = parseMs(lastVisited);
-  if (visitedMs === null || visitedMs < activity - 1000) return reject("unread");
-  if (sectionLampToneOfVisitedThread(thread, visitedAt) !== null) return reject("unread");
+  if (visitedMs === null || visitedMs < activity - 1000 || tone === "done") {
+    if (context.waive?.unread !== true) return reject("unread");
+    waived.push("unread");
+  }
 
   if (thread.pinnedAt != null) return reject("pinned");
   if (context.followUpThreadKeys.has(key)) return reject("followUp");
   if (context.scheduledThreadKeys.has(key)) return reject("scheduled");
   if (hasRelations(thread) || context.parentThreadKeys.has(key)) return reject("linked");
-  if (thread.group != null || context.groupedThreadKeys.has(key)) return reject("grouped");
+  if (thread.group != null || context.groupedThreadKeys.has(key)) {
+    if (context.waive?.grouped !== true) return reject("grouped");
+    waived.push("grouped");
+  }
   if (parseMs(thread.snoozedUntil) !== null) return reject("snoozed");
   if (thread.autoSettleDisabledAt != null || thread.settledOverride === "active") {
     return reject("keptActive");
@@ -204,13 +237,14 @@ export function evaluateCleanupCandidate(
     return reject("notFinished");
   }
   if (context.nowMs - activity < context.minIdleMs) return reject("tooRecent");
-  return { eligible: true, lastActivityMs: activity };
+  return { eligible: true, lastActivityMs: activity, waived };
 }
 
 export interface CleanupCandidate<T extends CleanupThread> {
   readonly thread: T;
   readonly key: string;
   readonly lastActivityMs: number;
+  readonly waived: ReadonlyArray<CleanupWaiver>;
 }
 
 export interface CleanupSelection<T extends CleanupThread> {
@@ -232,6 +266,7 @@ export function selectCleanupCandidates<T extends CleanupThread>(
         thread,
         key: cleanupThreadKey(thread),
         lastActivityMs: verdict.lastActivityMs,
+        waived: verdict.waived,
       });
     } else if (verdict.reason !== "archived") {
       protectedCounts[verdict.reason] = (protectedCounts[verdict.reason] ?? 0) + 1;

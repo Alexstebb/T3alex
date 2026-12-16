@@ -45,6 +45,24 @@ export function useCleanupSettings() {
   return useLocalStorage(SETTINGS_KEY, DEFAULT_CLEANUP_SETTINGS, CleanupSettings);
 }
 
+const MANUAL_OPTIONS_KEY = "t3code:fork:cleanup-manual-options:v1";
+const ManualCleanupOptions = Schema.Struct({
+  /** Offer finished chats whose ending the user has not opened yet. */
+  includeUnread: Schema.Boolean,
+  /** Offer finished chats that sit in a sidebar section or a native group. */
+  includeSectioned: Schema.Boolean,
+});
+export type ManualCleanupOptions = typeof ManualCleanupOptions.Type;
+const DEFAULT_MANUAL_CLEANUP_OPTIONS: ManualCleanupOptions = {
+  includeUnread: false,
+  includeSectioned: false,
+};
+
+/** The manual cleanup's opt-ins, per device. The automatic rules never read them. */
+export function useManualCleanupOptions() {
+  return useLocalStorage(MANUAL_OPTIONS_KEY, DEFAULT_MANUAL_CLEANUP_OPTIONS, ManualCleanupOptions);
+}
+
 export type AutoRuleName = keyof CleanupSettings;
 
 /** Switching a rule on stamps a fresh start, so it never reaches back to older chats. */
@@ -129,9 +147,11 @@ export function selectAutoArchiveTargets<T extends CleanupThread>(
   const oldSince = ruleSinceMs(settings.oldChats);
   const lifetimeSince = ruleSinceMs(settings.newChatLifetime);
   if (oldSince === null && lifetimeSince === null) return targets;
+  // The manual panel's opt-ins never reach the automatic rules.
+  const strict = { ...baseContext, waive: {} };
 
   for (const thread of threads) {
-    const rule = matchingRule(thread, baseContext, settings, oldSince, lifetimeSince);
+    const rule = matchingRule(thread, strict, settings, oldSince, lifetimeSince);
     if (rule !== null) targets.push({ thread, key: cleanupThreadKey(thread), rule });
     if (targets.length >= AUTO_ARCHIVE_BATCH_LIMIT) break;
   }

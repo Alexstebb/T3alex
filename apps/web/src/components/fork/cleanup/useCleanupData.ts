@@ -36,6 +36,8 @@ export interface CleanupData {
   readonly complete: boolean;
   /** Environments left out because they are offline or their scheduled data did not load. */
   readonly unavailableEnvironmentCount: number;
+  /** The sidebar section each sectioned chat shows in, by thread key. */
+  readonly sectionNameByThread: ReadonlyMap<string, string>;
 }
 
 /** Everything cleanup needs to decide, read live. Mount only where cleanup is in use. */
@@ -77,11 +79,22 @@ export function useCleanupData(): CleanupData {
   }
 
   const groupedThreadKeys = new Set<string>();
+  const sectionNameByThread = new Map<string, string>();
+  const sectionNames = new Map(sectionIndex.sections.map((section) => [section.id, section.name]));
+  const sectionIdByGroup = sectionIndex.groupSections(threads);
   for (const thread of threads) {
-    if (
-      sectionIndex.forThread(thread.environmentId, thread.id, thread.projectId, thread.group?.id)
-    ) {
-      groupedThreadKeys.add(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)));
+    const sectionId = sectionIndex.forThread(
+      thread.environmentId,
+      thread.id,
+      thread.projectId,
+      thread.group?.id,
+      sectionIdByGroup,
+    );
+    if (sectionId !== null) {
+      const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+      groupedThreadKeys.add(key);
+      const name = sectionNames.get(sectionId);
+      if (name !== undefined) sectionNameByThread.set(key, name);
     }
   }
   const parentThreadKeys = collectParentThreadKeys(threads);
@@ -92,6 +105,7 @@ export function useCleanupData(): CleanupData {
     threads: complete ? threads : [],
     complete,
     unavailableEnvironmentCount: environments.length - readyEnvironmentIds.size,
+    sectionNameByThread,
     context: {
       nowMs: Date.parse(nowIso),
       activeThreadKey: activeRef === null ? null : scopedThreadKey(activeRef),

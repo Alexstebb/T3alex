@@ -142,10 +142,12 @@ what is scheduled today, with tabs for cleanup, usage and labels. **Sentralbord*
 newest chat whose title starts with the prefix set on the Dashboard ("Sentralbord" by default).
 
 - **Cleanup**: lists finished, read, one-off chats that have been quiet a while, so you can
-  archive them in one go with Undo. Pinned, grouped, labeled, scheduled, linked, snoozed and
-  waiting chats are never offered. **Automatic archiving** is off until you turn it on, only
-  covers chats from after that moment, archives at most ten at a time and lists what it archived
-  so you can restore it.
+  archive them in one go with Undo. Pinned, labeled, scheduled, linked, snoozed, running and
+  waiting chats are never offered. **Include unread chats** and **Include chats in sections and
+  groups** add finished chats held back only for those reasons; they are marked, start unticked,
+  and **Archive all eligible** leaves them out. **Automatic archiving** is off until you turn it
+  on, never uses those two switches, only covers chats from after that moment, archives at most
+  ten at a time and lists what it archived so you can restore it.
 - **Usage**: shows how much each signed-in provider has left. When the open chat's provider runs
   low, the sidebar warns and offers to continue on a provider with room; the switch only takes
   effect when you send. **Prepare the switch automatically** is off until you turn it on, and

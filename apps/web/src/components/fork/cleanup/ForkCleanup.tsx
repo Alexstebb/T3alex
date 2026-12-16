@@ -13,6 +13,7 @@ import {
   DAY_MS,
   evaluateCleanupCandidate,
   selectCleanupCandidates,
+  type CleanupContext,
   type CleanupProtectionReason,
 } from "./cleanupEligibility";
 import {
@@ -24,6 +25,7 @@ import {
   setAutoRuleEnabled,
   useAutoArchiveLog,
   useCleanupSettings,
+  useManualCleanupOptions,
   type AutoRuleName,
   type CleanupSettings,
 } from "./cleanupSettings";
@@ -44,7 +46,11 @@ function useReasonLabel() {
       case "active":
         return gt`Open right now`;
       case "running":
-        return gt`Running or has background work`;
+        return gt`Running or waiting on its own work`;
+      case "limitStopped":
+        return gt`Stopped on a usage limit`;
+      case "backgroundLeftover":
+        return gt`Still lists background commands or monitors`;
       case "needsYou":
         return gt`Waiting for your answer or approval`;
       case "unread":
@@ -64,7 +70,7 @@ function useReasonLabel() {
       case "keptActive":
         return gt`Kept active by you`;
       case "notFinished":
-        return gt`Not finished`;
+        return gt`Last run did not finish`;
       case "tooRecent":
         return gt`Active too recently`;
     }
@@ -80,39 +86,64 @@ export function ForkCleanup() {
   const data = useCleanupData();
   const { archive } = useCleanupArchiver();
   const [idleDays, setIdleDays] = useState<IdleChoice>("7");
+  const [options, setOptions] = useManualCleanupOptions();
+  // Plain rows start ticked and opted-in rows start unticked; each set holds the exceptions.
   const [deselected, setDeselected] = useState<ReadonlySet<string>>(() => new Set());
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<ArchiveOutcome | null>(null);
 
   const minIdleMs = Number(idleDays) * DAY_MS;
-  const { eligible, protectedCounts } = selectCleanupCandidates(data.threads, {
+  const context: CleanupContext = {
     ...data.context,
     minIdleMs,
-  });
-  const selectedKeys = eligible.filter(({ key }) => !deselected.has(key)).map(({ key }) => key);
+    waive: { unread: options.includeUnread, grouped: options.includeSectioned },
+  };
+  const { eligible, protectedCounts } = selectCleanupCandidates(data.threads, context);
+  const isSelected = ({ key, waived }: (typeof eligible)[number]) =>
+    waived.length === 0 ? !deselected.has(key) : ticked.has(key);
+  const selectedKeys = eligible.filter(isSelected).map(({ key }) => key);
   const allSelected = selectedKeys.length === eligible.length && eligible.length > 0;
+  // "Archive all" stays with chats that qualify on their own; opted-in ones need a tick.
+  const plainKeys = eligible.filter(({ waived }) => waived.length === 0).map(({ key }) => key);
+  const optedInCount = eligible.length - plainKeys.length;
 
   const runArchive = (keys: ReadonlyArray<string>) => {
     if (keys.length === 0 || busy) return;
     setBusy(true);
     setOutcome(null);
-    const recheck = { ...data.context, minIdleMs };
+    const recheck = context;
     void archive(keys, (shell) => evaluateCleanupCandidate(shell, recheck).eligible)
       .then((outcome) => {
         setOutcome(outcome);
         setDeselected(new Set());
+        setTicked(new Set());
       })
       .finally(() => setBusy(false));
   };
 
-  const toggle = (key: string, checked: boolean) => {
-    setDeselected((current) => {
+  const toggle = (key: string, optedIn: boolean, checked: boolean) => {
+    const update = (current: ReadonlySet<string>, add: boolean) => {
       const next = new Set(current);
-      if (checked) next.delete(key);
-      else next.add(key);
+      if (add) next.add(key);
+      else next.delete(key);
       return next;
-    });
+    };
+    if (optedIn) setTicked((current) => update(current, checked));
+    else setDeselected((current) => update(current, !checked));
   };
+  const selectAll = (checked: boolean) => {
+    setDeselected(checked ? new Set() : new Set(plainKeys));
+    setTicked(
+      checked
+        ? new Set(eligible.filter(({ waived }) => waived.length > 0).map(({ key }) => key))
+        : new Set(),
+    );
+  };
+  const waiverLabel = (key: string, waiver: "unread" | "grouped", groupName?: string) =>
+    waiver === "unread"
+      ? gt`Unread`
+      : (data.sectionNameByThread.get(key) ?? groupName ?? gt`In a section or group`);
 
   const protectedTotal = Object.values(protectedCounts).reduce((sum, n) => sum + (n ?? 0), 0);
 
@@ -125,8 +156,9 @@ export function ForkCleanup() {
           </h2>
           <p className="text-muted-foreground text-xs">
             <T>
-              Only one-off chats you have read and that finished cleanly are offered. Archiving can
-              be undone right away, and archived chats stay under Settings → Archived threads.
+              By default only one-off chats you have read and that finished cleanly are offered.
+              Archiving can be undone right away, and archived chats stay under Settings → Archived
+              threads.
             </T>
           </p>
         </div>
@@ -160,6 +192,34 @@ export function ForkCleanup() {
           </Select>
         </div>
 
+        <div className="flex flex-col gap-2">
+          {(
+            [
+              ["includeUnread", gt`Include unread chats`],
+              ["includeSectioned", gt`Include chats in sections and groups`],
+            ] as const
+          ).map(([name, label]) => (
+            <div key={name} className="flex items-center gap-2">
+              <Switch
+                id={`${id}-${name}`}
+                checked={options[name]}
+                onCheckedChange={(checked) =>
+                  setOptions((current) => ({ ...current, [name]: checked }))
+                }
+              />
+              <Label htmlFor={`${id}-${name}`}>{label}</Label>
+            </div>
+          ))}
+          {optedInCount > 0 ? (
+            <p className="text-muted-foreground text-xs">
+              <T>
+                Chats these switches add are marked and start unticked. Tick the ones you want;
+                Archive all eligible leaves them out.
+              </T>
+            </p>
+          ) : null}
+        </div>
+
         {!data.complete ? (
           <p className="text-muted-foreground text-xs" role="status">
             <T>Loading chats… Nothing is offered until everything has loaded.</T>
@@ -175,16 +235,15 @@ export function ForkCleanup() {
                 aria-label={gt`Select all`}
                 checked={allSelected}
                 indeterminate={!allSelected && selectedKeys.length > 0}
-                onCheckedChange={(checked) =>
-                  setDeselected(checked ? new Set() : new Set(eligible.map(({ key }) => key)))
-                }
+                onCheckedChange={(checked) => selectAll(checked)}
               />
               <span>
                 {gt`${{ selected: selectedKeys.length }} of ${{ total: eligible.length }} selected`}
               </span>
             </div>
             <ul className="flex max-h-80 flex-col overflow-y-auto rounded-md border">
-              {eligible.map(({ key, thread }) => {
+              {eligible.map((candidate) => {
+                const { key, thread, waived } = candidate;
                 const checkboxId = `${id}-${key}`;
                 return (
                   <li
@@ -193,12 +252,21 @@ export function ForkCleanup() {
                   >
                     <Checkbox
                       id={checkboxId}
-                      checked={!deselected.has(key)}
-                      onCheckedChange={(checked) => toggle(key, checked)}
+                      checked={isSelected(candidate)}
+                      onCheckedChange={(checked) => toggle(key, waived.length > 0, checked)}
                     />
                     <label htmlFor={checkboxId} className="min-w-0 flex-1 truncate text-sm">
                       {thread.title}
                     </label>
+                    {waived.map((waiver) => (
+                      <span
+                        key={waiver}
+                        data-cleanup-waiver={waiver}
+                        className="max-w-[35%] shrink truncate rounded-sm bg-muted px-1.5 py-0.5 text-muted-foreground text-xs"
+                      >
+                        {waiverLabel(key, waiver, thread.group?.name)}
+                      </span>
+                    ))}
                     <span className="shrink-0 text-muted-foreground text-xs">
                       {formatRelativeTimeLabel(thread.updatedAt, data.context.nowMs, messages)}
                     </span>
@@ -217,10 +285,10 @@ export function ForkCleanup() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={busy}
-                onClick={() => runArchive(eligible.map(({ key }) => key))}
+                disabled={busy || plainKeys.length === 0}
+                onClick={() => runArchive(plainKeys)}
               >
-                {gt`Archive all eligible (${{ count: eligible.length }})`}
+                {gt`Archive all eligible (${{ count: plainKeys.length }})`}
               </Button>
             </div>
           </>

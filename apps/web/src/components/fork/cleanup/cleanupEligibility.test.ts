@@ -62,6 +62,109 @@ function context(overrides: Partial<CleanupContext> = {}): CleanupContext {
   };
 }
 
+describe("manual opt-ins", () => {
+  const unread = { lastVisitedAt: null };
+  const grouped = { group: { id: "g", name: "Group" } };
+
+  it("offers unread chats only when the user includes them, and says why", () => {
+    const thread = finishedChat("a", unread);
+    expect(evaluateCleanupCandidate(thread, context())).toEqual({
+      eligible: false,
+      reason: "unread",
+    });
+    expect(evaluateCleanupCandidate(thread, context({ waive: { unread: true } }))).toMatchObject({
+      eligible: true,
+      waived: ["unread"],
+    });
+  });
+
+  it("offers chats in sections and groups only when the user includes them", () => {
+    const inSection = context({ groupedThreadKeys: new Set([keyOf("a")]) });
+    expect(evaluateCleanupCandidate(finishedChat("a"), inSection)).toMatchObject({
+      reason: "grouped",
+    });
+    expect(
+      evaluateCleanupCandidate(finishedChat("a"), { ...inSection, waive: { grouped: true } }),
+    ).toMatchObject({ eligible: true, waived: ["grouped"] });
+    expect(
+      evaluateCleanupCandidate(
+        finishedChat("a", { ...unread, ...grouped }),
+        context({ waive: { unread: true, grouped: true } }),
+      ),
+    ).toMatchObject({ eligible: true, waived: ["unread", "grouped"] });
+  });
+
+  it("marks nothing on a chat that qualifies on its own", () => {
+    expect(
+      evaluateCleanupCandidate(
+        finishedChat("a"),
+        context({ waive: { unread: true, grouped: true } }),
+      ),
+    ).toMatchObject({ eligible: true, waived: [] });
+  });
+
+  it.each([
+    ["pinned", { ...unread, pinnedAt: daysAgo(50) }],
+    ["scheduled", grouped],
+    ["linked", { ...grouped, delegatedFrom: { environmentId, threadId: ThreadId.make("p") } }],
+    ["followUp", unread],
+    ["running", { ...unread, runtime: { status: "running", activeRunId: RunId.make("r") } }],
+    ["needsYou", { ...grouped, hasPendingUserInput: true }],
+    ["tooRecent", { ...unread, updatedAt: daysAgo(1) }],
+  ] as const)("still protects %s chats with every switch on", (reason, overrides) => {
+    const key = keyOf("a");
+    const ctx = context({
+      waive: { unread: true, grouped: true },
+      scheduledThreadKeys: reason === "scheduled" ? new Set([key]) : new Set(),
+      followUpThreadKeys: reason === "followUp" ? new Set([key]) : new Set(),
+    });
+    expect(
+      evaluateCleanupCandidate(finishedChat("a", overrides as Partial<CleanupThread>), ctx),
+    ).toEqual({ eligible: false, reason });
+  });
+
+  it("keeps an unseen failure protected even with unread chats included", () => {
+    const failed = finishedChat("a", {
+      ...unread,
+      latestRun: { ...finishedChat("a").latestRun!, status: "failed" },
+    });
+    expect(evaluateCleanupCandidate(failed, context({ waive: { unread: true } }))).toMatchObject({
+      eligible: false,
+    });
+  });
+
+  it("never lets the automatic rules use the opt-ins", () => {
+    const settings = setAutoRuleEnabled(DEFAULT_CLEANUP_SETTINGS, "oldChats", true, daysAgo(60));
+    const targets = selectAutoArchiveTargets(
+      [finishedChat("a", unread), finishedChat("b", grouped)],
+      context({ waive: { unread: true, grouped: true } }),
+      settings,
+    );
+    expect(targets).toEqual([]);
+  });
+});
+
+describe("busy reasons", () => {
+  it.each([
+    [
+      "limitStopped",
+      {
+        limitRecovery: {
+          runId: RunId.make("r"),
+          resetAt: daysAgo(5),
+          autoResume: false,
+        },
+      },
+    ],
+    ["backgroundLeftover", { pendingBackgroundTasks: [{ taskId: "dev", kind: "command" }] }],
+    ["running", { pendingBackgroundTasks: [{ taskId: "wait", kind: "command", awaited: true }] }],
+  ] as const)("reports %s apart from real work", (reason, overrides) => {
+    expect(
+      evaluateCleanupCandidate(finishedChat("a", overrides as Partial<CleanupThread>), context()),
+    ).toEqual({ eligible: false, reason });
+  });
+});
+
 describe("evaluateCleanupCandidate", () => {
   it("offers a read, finished one-off chat that has been quiet long enough", () => {
     expect(evaluateCleanupCandidate(finishedChat("a"), context())).toMatchObject({

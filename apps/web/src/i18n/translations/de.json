@@ -23934,7 +23934,6 @@
   "cec2a16c07518144": "Bereits archiviert",
   "4065b4594cb5be9e": "Nicht vollständig geladen oder offline",
   "62292722b321bbb4": "Gerade geöffnet",
-  "4d456c2ed121704e": "Läuft oder hat Hintergrundarbeit",
   "915f797ba86ad48b": "Wartet auf deine Antwort oder Freigabe",
   "33db9717f03232b4": "Ungelesen",
   "c504dd495f83bde2": "Hat ein Follow-up-Label",
@@ -23943,7 +23942,6 @@
   "aa4aecb2c48e1d09": "In einem Abschnitt oder einer Gruppe",
   "0308bab3285da649": "Zurückgestellt",
   "0633234a1a8f11aa": "Von dir aktiv gehalten",
-  "76f8d13d24b45532": "Nicht abgeschlossen",
   "eb6d5e07c570a209": "Zu kürzlich aktiv",
   "e2eda3619661f16f": "1 Tag",
   "7b4e24b52b4cdfb2": [["selected"], " von ", ["total"], " ausgewählt"],
@@ -23968,7 +23966,6 @@
   "126c7e3d2a320bbc": "Gilt nur für Chats, die nach dem Einschalten gestartet wurden. Sie werden archiviert, wenn sie dieses Alter erreichen, abgeschlossen und gelesen sind.",
   "203137f0ef0e4358": ["An seit ", ["when"]],
   "cc168a3b467312b3": "Abgeschlossene Chats archivieren",
-  "53749e1c43671dbb": "Angeboten werden nur einzelne Chats, die du gelesen hast und die sauber abgeschlossen sind. Archivieren lässt sich sofort rückgängig machen, und archivierte Chats bleiben unter Einstellungen → Archivierte Threads.",
   "2d1c1a0d878b8052": "Ruhig seit mindestens",
   "3295a9bb78ae74e7": "Chats werden geladen… Bis alles geladen ist, wird nichts angeboten.",
   "32654deb7271d5a0": "Gerade gibt es keine Chats zum Aufräumen.",
@@ -24077,5 +24074,13 @@
   "e95f78bdd366d800": ["Kein Modell verfügbar bei ", ["provider"]],
   "7fedb6b0d4ff3ef4": ["Nutzungsregel: Die nächste Nachricht geht an ", ["provider"]],
   "1d304e4a2f5b8c66": ["Die nächste Nachricht geht an ", ["provider"]],
-  "f3d20f21ce12950d": "T3 übergibt das Gespräch, wenn du sendest. Es wurde nichts gesendet, und du kannst das Modell im Composer ändern."
+  "f3d20f21ce12950d": "T3 übergibt das Gespräch, wenn du sendest. Es wurde nichts gesendet, und du kannst das Modell im Composer ändern.",
+  "481ae8931cca94d7": "Läuft oder wartet auf eigene Arbeit",
+  "eac046123db21990": "Wegen eines Nutzungslimits angehalten",
+  "12c722c64b096748": "Listet noch Hintergrundbefehle oder Monitore",
+  "5f513fb1b2293821": "Letzter Lauf wurde nicht abgeschlossen",
+  "a77dd7b91342ea60": "Ungelesene Chats einbeziehen",
+  "e72564de4782b045": "Chats in Abschnitten und Gruppen einbeziehen",
+  "df3d50fcd31cf287": "Standardmäßig werden nur einzelne Chats angeboten, die du gelesen hast und die sauber abgeschlossen sind. Archivieren lässt sich sofort rückgängig machen, und archivierte Chats bleiben unter Einstellungen → Archivierte Threads.",
+  "9b72bb62070b4040": "Chats, die diese Schalter hinzufügen, sind markiert und nicht angehakt. Hake die gewünschten an; „Alle geeigneten archivieren“ lässt sie aus."
 }

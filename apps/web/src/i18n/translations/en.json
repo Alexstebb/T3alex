@@ -23569,7 +23569,6 @@
   "cec2a16c07518144": "Already archived",
   "4065b4594cb5be9e": "Not fully loaded or offline",
   "62292722b321bbb4": "Open right now",
-  "4d456c2ed121704e": "Running or has background work",
   "915f797ba86ad48b": "Waiting for your answer or approval",
   "33db9717f03232b4": "Unread",
   "c504dd495f83bde2": "Has a follow-up label",
@@ -23578,7 +23577,6 @@
   "aa4aecb2c48e1d09": "In a section or group",
   "0308bab3285da649": "Snoozed",
   "0633234a1a8f11aa": "Kept active by you",
-  "76f8d13d24b45532": "Not finished",
   "eb6d5e07c570a209": "Active too recently",
   "e2eda3619661f16f": "1 day",
   "7b4e24b52b4cdfb2": [["selected"], " of ", ["total"], " selected"],
@@ -23604,7 +23602,6 @@
   "126c7e3d2a320bbc": "Covers only chats started after you turn this on. They are archived when they reach this age and are finished and read.",
   "203137f0ef0e4358": ["On since ", ["when"]],
   "cc168a3b467312b3": "Archive finished chats",
-  "53749e1c43671dbb": "Only one-off chats you have read and that finished cleanly are offered. Archiving can be undone right away, and archived chats stay under Settings → Archived threads.",
   "2d1c1a0d878b8052": "Quiet for at least",
   "3295a9bb78ae74e7": "Loading chats… Nothing is offered until everything has loaded.",
   "32654deb7271d5a0": "No chats to clean up right now.",
@@ -23713,5 +23710,13 @@
   "e95f78bdd366d800": ["No model available on ", ["provider"]],
   "7fedb6b0d4ff3ef4": ["Usage rule: next message goes to ", ["provider"]],
   "1d304e4a2f5b8c66": ["Next message goes to ", ["provider"]],
-  "f3d20f21ce12950d": "T3 hands the conversation over when you send. Nothing was sent, and you can change the model in the composer."
+  "f3d20f21ce12950d": "T3 hands the conversation over when you send. Nothing was sent, and you can change the model in the composer.",
+  "481ae8931cca94d7": "Running or waiting on its own work",
+  "eac046123db21990": "Stopped on a usage limit",
+  "12c722c64b096748": "Still lists background commands or monitors",
+  "5f513fb1b2293821": "Last run did not finish",
+  "a77dd7b91342ea60": "Include unread chats",
+  "e72564de4782b045": "Include chats in sections and groups",
+  "df3d50fcd31cf287": "By default only one-off chats you have read and that finished cleanly are offered. Archiving can be undone right away, and archived chats stay under Settings → Archived threads.",
+  "9b72bb62070b4040": "Chats these switches add are marked and start unticked. Tick the ones you want; Archive all eligible leaves them out."
 }

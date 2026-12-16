@@ -23871,7 +23871,6 @@
   "cec2a16c07518144": "Ya archivado",
   "4065b4594cb5be9e": "No cargado del todo o sin conexión",
   "62292722b321bbb4": "Abierto ahora mismo",
-  "4d456c2ed121704e": "En ejecución o con trabajo en segundo plano",
   "915f797ba86ad48b": "Esperando tu respuesta o aprobación",
   "33db9717f03232b4": "Sin leer",
   "c504dd495f83bde2": "Tiene una etiqueta de seguimiento",
@@ -23880,7 +23879,6 @@
   "aa4aecb2c48e1d09": "En una sección o grupo",
   "0308bab3285da649": "Pospuesto",
   "0633234a1a8f11aa": "Mantenido activo por ti",
-  "76f8d13d24b45532": "No terminado",
   "eb6d5e07c570a209": "Activo hace muy poco",
   "e2eda3619661f16f": "1 día",
   "7b4e24b52b4cdfb2": [["selected"], " de ", ["total"], " seleccionados"],
@@ -23905,7 +23903,6 @@
   "126c7e3d2a320bbc": "Solo afecta a chats iniciados después de activarlo. Se archivan al alcanzar esta antigüedad si están terminados y leídos.",
   "203137f0ef0e4358": ["Activado desde ", ["when"]],
   "cc168a3b467312b3": "Archivar chats terminados",
-  "53749e1c43671dbb": "Solo se ofrecen chats sueltos que has leído y que terminaron sin problemas. Archivar se puede deshacer al momento, y los chats archivados quedan en Ajustes → Hilos archivados.",
   "2d1c1a0d878b8052": "Inactivo durante al menos",
   "3295a9bb78ae74e7": "Cargando chats… No se ofrece nada hasta que todo haya cargado.",
   "32654deb7271d5a0": "No hay chats que limpiar ahora mismo.",
@@ -24014,5 +24011,13 @@
   "e95f78bdd366d800": ["No hay ningún modelo disponible en ", ["provider"]],
   "7fedb6b0d4ff3ef4": ["Regla de uso: el próximo mensaje irá a ", ["provider"]],
   "1d304e4a2f5b8c66": ["El próximo mensaje irá a ", ["provider"]],
-  "f3d20f21ce12950d": "T3 traspasa la conversación cuando envías. No se ha enviado nada y puedes cambiar el modelo en el editor."
+  "f3d20f21ce12950d": "T3 traspasa la conversación cuando envías. No se ha enviado nada y puedes cambiar el modelo en el editor.",
+  "481ae8931cca94d7": "En ejecución o esperando su propio trabajo",
+  "eac046123db21990": "Detenido por un límite de uso",
+  "12c722c64b096748": "Aún muestra comandos o monitores en segundo plano",
+  "5f513fb1b2293821": "La última ejecución no terminó",
+  "a77dd7b91342ea60": "Incluir chats sin leer",
+  "e72564de4782b045": "Incluir chats en secciones y grupos",
+  "df3d50fcd31cf287": "Por defecto solo se ofrecen chats sueltos que has leído y que terminaron sin problemas. Archivar se puede deshacer al momento, y los chats archivados quedan en Ajustes → Hilos archivados.",
+  "9b72bb62070b4040": "Los chats que añaden estos interruptores están marcados y sin seleccionar. Marca los que quieras; «Archivar todos los aptos» los deja fuera."
 }

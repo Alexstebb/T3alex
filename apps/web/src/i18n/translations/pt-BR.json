@@ -23880,7 +23880,6 @@
   "cec2a16c07518144": "Já arquivado",
   "4065b4594cb5be9e": "Não totalmente carregado ou offline",
   "62292722b321bbb4": "Aberto agora",
-  "4d456c2ed121704e": "Em execução ou com trabalho em segundo plano",
   "915f797ba86ad48b": "Aguardando sua resposta ou aprovação",
   "33db9717f03232b4": "Não lido",
   "c504dd495f83bde2": "Tem um rótulo de acompanhamento",
@@ -23889,7 +23888,6 @@
   "aa4aecb2c48e1d09": "Em uma seção ou grupo",
   "0308bab3285da649": "Adiado",
   "0633234a1a8f11aa": "Mantido ativo por você",
-  "76f8d13d24b45532": "Não concluído",
   "eb6d5e07c570a209": "Ativo muito recentemente",
   "e2eda3619661f16f": "1 dia",
   "7b4e24b52b4cdfb2": [["selected"], " de ", ["total"], " selecionados"],
@@ -23914,7 +23912,6 @@
   "126c7e3d2a320bbc": "Abrange apenas chats iniciados depois de você ativar. Eles são arquivados ao atingir essa idade, se concluídos e lidos.",
   "203137f0ef0e4358": ["Ativado desde ", ["when"]],
   "cc168a3b467312b3": "Arquivar chats concluídos",
-  "53749e1c43671dbb": "Só são oferecidos chats avulsos que você leu e que terminaram sem problemas. Arquivar pode ser desfeito na hora, e os chats arquivados ficam em Configurações → Threads arquivados.",
   "2d1c1a0d878b8052": "Inativo há pelo menos",
   "3295a9bb78ae74e7": "Carregando chats… Nada é oferecido até que tudo carregue.",
   "32654deb7271d5a0": "Nenhum chat para limpar agora.",
@@ -24023,5 +24020,13 @@
   "e95f78bdd366d800": ["Nenhum modelo disponível em ", ["provider"]],
   "7fedb6b0d4ff3ef4": ["Regra de uso: a próxima mensagem vai para ", ["provider"]],
   "1d304e4a2f5b8c66": ["A próxima mensagem vai para ", ["provider"]],
-  "f3d20f21ce12950d": "O T3 transfere a conversa quando você envia. Nada foi enviado, e você pode trocar o modelo no editor."
+  "f3d20f21ce12950d": "O T3 transfere a conversa quando você envia. Nada foi enviado, e você pode trocar o modelo no editor.",
+  "481ae8931cca94d7": "Em execução ou aguardando o próprio trabalho",
+  "eac046123db21990": "Parado por um limite de uso",
+  "12c722c64b096748": "Ainda lista comandos ou monitores em segundo plano",
+  "5f513fb1b2293821": "A última execução não terminou",
+  "a77dd7b91342ea60": "Incluir chats não lidos",
+  "e72564de4782b045": "Incluir chats em seções e grupos",
+  "df3d50fcd31cf287": "Por padrão, só são oferecidos chats avulsos que você leu e que terminaram sem problemas. Arquivar pode ser desfeito na hora, e os chats arquivados ficam em Configurações → Threads arquivados.",
+  "9b72bb62070b4040": "Os chats que essas opções adicionam ficam marcados e desmarcados. Marque os que quiser; \"Arquivar todos os elegíveis\" os deixa de fora."
 }

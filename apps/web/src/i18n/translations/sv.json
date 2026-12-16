@@ -23708,7 +23708,6 @@
   "cec2a16c07518144": "Redan arkiverad",
   "4065b4594cb5be9e": "Inte helt inläst eller offline",
   "62292722b321bbb4": "Öppen just nu",
-  "4d456c2ed121704e": "Körs eller har bakgrundsarbete",
   "915f797ba86ad48b": "Väntar på ditt svar eller godkännande",
   "33db9717f03232b4": "Oläst",
   "c504dd495f83bde2": "Har en uppföljningsetikett",
@@ -23717,7 +23716,6 @@
   "aa4aecb2c48e1d09": "I en sektion eller grupp",
   "0308bab3285da649": "Snoozad",
   "0633234a1a8f11aa": "Hålls aktiv av dig",
-  "76f8d13d24b45532": "Inte klar",
   "eb6d5e07c570a209": "Aktiv för nyligen",
   "e2eda3619661f16f": "1 dag",
   "7b4e24b52b4cdfb2": [["selected"], " av ", ["total"], " valda"],
@@ -23742,7 +23740,6 @@
   "126c7e3d2a320bbc": "Gäller bara chattar som startats efter att du slagit på detta. De arkiveras när de når den här åldern och är klara och lästa.",
   "203137f0ef0e4358": ["På sedan ", ["when"]],
   "cc168a3b467312b3": "Arkivera avslutade chattar",
-  "53749e1c43671dbb": "Bara fristående chattar som du har läst och som avslutades utan fel erbjuds. Arkivering kan ångras direkt, och arkiverade chattar finns kvar under Inställningar → Arkiverade trådar.",
   "2d1c1a0d878b8052": "Tyst i minst",
   "3295a9bb78ae74e7": "Läser in chattar… Inget erbjuds förrän allt har lästs in.",
   "32654deb7271d5a0": "Inga chattar att städa just nu.",
@@ -23851,5 +23848,13 @@
   "e95f78bdd366d800": ["Ingen modell tillgänglig på ", ["provider"]],
   "7fedb6b0d4ff3ef4": ["Användningsregel: nästa meddelande går till ", ["provider"]],
   "1d304e4a2f5b8c66": ["Nästa meddelande går till ", ["provider"]],
-  "f3d20f21ce12950d": "T3 lämnar över konversationen när du skickar. Inget har skickats, och du kan byta modell i inmatningsfältet."
+  "f3d20f21ce12950d": "T3 lämnar över konversationen när du skickar. Inget har skickats, och du kan byta modell i inmatningsfältet.",
+  "481ae8931cca94d7": "Körs eller väntar på eget arbete",
+  "eac046123db21990": "Stoppad av en användningsgräns",
+  "12c722c64b096748": "Listar fortfarande bakgrundskommandon eller övervakare",
+  "5f513fb1b2293821": "Senaste körningen blev inte klar",
+  "a77dd7b91342ea60": "Ta med olästa chattar",
+  "e72564de4782b045": "Ta med chattar i sektioner och grupper",
+  "df3d50fcd31cf287": "Som standard erbjuds bara fristående chattar som du har läst och som avslutades utan fel. Arkivering kan ångras direkt, och arkiverade chattar finns kvar under Inställningar → Arkiverade trådar.",
+  "9b72bb62070b4040": "Chattar som de här reglagen lägger till är markerade och inte ikryssade. Kryssa i dem du vill ha; ”Arkivera alla som kvalificerar” hoppar över dem."
 }

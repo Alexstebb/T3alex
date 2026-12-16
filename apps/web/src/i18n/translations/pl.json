@@ -25570,7 +25570,6 @@
   "cec2a16c07518144": "Już zarchiwizowany",
   "4065b4594cb5be9e": "Nie w pełni załadowany lub offline",
   "62292722b321bbb4": "Otwarty teraz",
-  "4d456c2ed121704e": "Działa lub ma pracę w tle",
   "915f797ba86ad48b": "Czeka na twoją odpowiedź lub zatwierdzenie",
   "33db9717f03232b4": "Nieprzeczytany",
   "c504dd495f83bde2": "Ma etykietę do dalszych działań",
@@ -25579,7 +25578,6 @@
   "aa4aecb2c48e1d09": "W sekcji lub grupie",
   "0308bab3285da649": "Odłożony",
   "0633234a1a8f11aa": "Utrzymywany jako aktywny przez ciebie",
-  "76f8d13d24b45532": "Nieukończony",
   "eb6d5e07c570a209": "Aktywny zbyt niedawno",
   "e2eda3619661f16f": "1 dzień",
   "7b4e24b52b4cdfb2": ["Wybrano ", ["selected"], " z ", ["total"]],
@@ -25606,7 +25604,6 @@
   "126c7e3d2a320bbc": "Obejmuje tylko czaty rozpoczęte po włączeniu. Są archiwizowane po osiągnięciu tego wieku, jeśli są ukończone i przeczytane.",
   "203137f0ef0e4358": ["Włączone od ", ["when"]],
   "cc168a3b467312b3": "Archiwizuj ukończone czaty",
-  "53749e1c43671dbb": "Proponowane są tylko pojedyncze czaty, które przeczytałeś i które zakończyły się poprawnie. Archiwizację można od razu cofnąć, a zarchiwizowane czaty zostają w Ustawienia → Zarchiwizowane wątki.",
   "2d1c1a0d878b8052": "Cichy od co najmniej",
   "3295a9bb78ae74e7": "Ładowanie czatów… Nic nie jest proponowane, dopóki wszystko się nie załaduje.",
   "32654deb7271d5a0": "Obecnie nie ma czatów do uporządkowania.",
@@ -25715,5 +25712,13 @@
   "e95f78bdd366d800": ["Brak dostępnego modelu w ", ["provider"]],
   "7fedb6b0d4ff3ef4": ["Reguła użycia: następna wiadomość trafi do ", ["provider"]],
   "1d304e4a2f5b8c66": ["Następna wiadomość trafi do ", ["provider"]],
-  "f3d20f21ce12950d": "T3 przekaże rozmowę, gdy wyślesz. Nic nie zostało wysłane, a model możesz zmienić w edytorze."
+  "f3d20f21ce12950d": "T3 przekaże rozmowę, gdy wyślesz. Nic nie zostało wysłane, a model możesz zmienić w edytorze.",
+  "481ae8931cca94d7": "Działa lub czeka na własną pracę",
+  "eac046123db21990": "Zatrzymany przez limit użycia",
+  "12c722c64b096748": "Wciąż ma polecenia lub monitory w tle",
+  "5f513fb1b2293821": "Ostatnie uruchomienie się nie zakończyło",
+  "a77dd7b91342ea60": "Uwzględnij nieprzeczytane czaty",
+  "e72564de4782b045": "Uwzględnij czaty w sekcjach i grupach",
+  "df3d50fcd31cf287": "Domyślnie proponowane są tylko pojedyncze czaty, które przeczytałeś i które zakończyły się poprawnie. Archiwizację można od razu cofnąć, a zarchiwizowane czaty zostają w Ustawienia → Zarchiwizowane wątki.",
+  "9b72bb62070b4040": "Czaty dodane przez te przełączniki są oznaczone i niezaznaczone. Zaznacz te, które chcesz; „Archiwizuj wszystkie kwalifikujące się” je pomija."
 }

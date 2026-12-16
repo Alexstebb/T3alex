@@ -23979,7 +23979,6 @@
   "cec2a16c07518144": "Déjà archivé",
   "4065b4594cb5be9e": "Pas entièrement chargé ou hors ligne",
   "62292722b321bbb4": "Ouvert en ce moment",
-  "4d456c2ed121704e": "En cours ou avec du travail en arrière-plan",
   "915f797ba86ad48b": "En attente de ta réponse ou de ton approbation",
   "33db9717f03232b4": "Non lu",
   "c504dd495f83bde2": "A une étiquette de suivi",
@@ -23988,7 +23987,6 @@
   "aa4aecb2c48e1d09": "Dans une section ou un groupe",
   "0308bab3285da649": "En pause",
   "0633234a1a8f11aa": "Gardé actif par toi",
-  "76f8d13d24b45532": "Non terminé",
   "eb6d5e07c570a209": "Actif trop récemment",
   "e2eda3619661f16f": "1 jour",
   "7b4e24b52b4cdfb2": [["selected"], " sur ", ["total"], " sélectionnés"],
@@ -24013,7 +24011,6 @@
   "126c7e3d2a320bbc": "Ne concerne que les discussions démarrées après l’activation. Elles sont archivées à cet âge, une fois terminées et lues.",
   "203137f0ef0e4358": ["Activé depuis ", ["when"]],
   "cc168a3b467312b3": "Archiver les discussions terminées",
-  "53749e1c43671dbb": "Seules les discussions isolées que tu as lues et qui se sont terminées proprement sont proposées. L’archivage s’annule tout de suite, et les discussions archivées restent dans Réglages → Fils archivés.",
   "2d1c1a0d878b8052": "Calme depuis au moins",
   "3295a9bb78ae74e7": "Chargement des discussions… Rien n’est proposé avant la fin du chargement.",
   "32654deb7271d5a0": "Aucune discussion à nettoyer pour le moment.",
@@ -24122,5 +24119,13 @@
   "e95f78bdd366d800": ["Aucun modèle disponible sur ", ["provider"]],
   "7fedb6b0d4ff3ef4": ["Règle d’utilisation : le prochain message ira à ", ["provider"]],
   "1d304e4a2f5b8c66": ["Le prochain message ira à ", ["provider"]],
-  "f3d20f21ce12950d": "T3 transfère la conversation quand tu envoies. Rien n’a été envoyé, et tu peux changer le modèle dans l’éditeur."
+  "f3d20f21ce12950d": "T3 transfère la conversation quand tu envoies. Rien n’a été envoyé, et tu peux changer le modèle dans l’éditeur.",
+  "481ae8931cca94d7": "En cours ou en attente de son propre travail",
+  "eac046123db21990": "Arrêté par une limite d’utilisation",
+  "12c722c64b096748": "Liste encore des commandes ou moniteurs en arrière-plan",
+  "5f513fb1b2293821": "La dernière exécution ne s’est pas terminée",
+  "a77dd7b91342ea60": "Inclure les discussions non lues",
+  "e72564de4782b045": "Inclure les discussions dans des sections et groupes",
+  "df3d50fcd31cf287": "Par défaut, seules les discussions isolées que tu as lues et qui se sont terminées proprement sont proposées. L’archivage s’annule tout de suite, et les discussions archivées restent dans Réglages → Fils archivés.",
+  "9b72bb62070b4040": "Les discussions ajoutées par ces interrupteurs sont signalées et non cochées. Coche celles que tu veux ; « Archiver tous les éligibles » les laisse de côté."
 }
