@@ -289,7 +289,9 @@ describe("sidebar archive", () => {
           <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
         </SidebarProvider>,
       );
-      await expect.element(screen.getByText("Thread 2", { exact: true })).toBeInTheDocument();
+      // Scoped to the row: "Needs you" also lists the unread chat by title.
+      const threadTwo = screen.getByLabelText(/^Thread 2, /);
+      await expect.element(threadTwo).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Archive thread", exact: true }).all(),
       ).toHaveLength(2);
@@ -302,7 +304,7 @@ describe("sidebar archive", () => {
         await act(() => {
           for (const key of keys) selection.toggleThread(key, null);
         });
-        await userEvent.click(screen.getByText("Thread 2", { exact: true }), { button: "right" });
+        await userEvent.click(threadTwo, { button: "right" });
         expect(show).toHaveBeenCalledWith(
           expect.arrayContaining([
             expect.objectContaining({ id: "archive", label: "Archive (2)" }),

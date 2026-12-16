@@ -2032,6 +2032,8 @@ function OpenCommandPaletteDialog(props: {
   }
 
   actionItems.push(forkItems.openScheduled);
+  // Local fork: Dashboard and Sentralbord.
+  actionItems.push(...forkItems.homeItems);
 
   if (
     environments.some(

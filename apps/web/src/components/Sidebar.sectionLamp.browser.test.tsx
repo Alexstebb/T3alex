@@ -316,12 +316,17 @@ describe("the lamp's popover", () => {
     expect(lampButton("film").element().closest("[data-sidebar-row]")).toBeNull();
     lampButton("film").element().focus();
     await userEvent.keyboard("{Enter}");
-    await expect.element(page.getByRole("button", { name: "film-2" })).toBeVisible();
+    // Scoped to the popover: "Needs you" lists the same chats by title.
+    const entry = (title: string) =>
+      [...document.querySelectorAll<HTMLElement>("[data-section-lamp-entry]")].find(
+        (element) => element.textContent === title,
+      );
+    await vi.waitFor(() => expect(entry("film-2")).toBeVisible());
     expect(entriesShown()).toEqual([
       ["failed", "film"],
       ["done", "film-2"],
     ]);
-    await userEvent.click(page.getByRole("button", { name: "film-2" }));
+    await userEvent.click(entry("film-2")!);
     expect(fixture.screen.router?.state.location.pathname).toBe("/local/film-2");
     await expect
       .element(page.getByRole("button", { name: "Reklamefilm" }))

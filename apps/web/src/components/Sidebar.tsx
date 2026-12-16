@@ -275,6 +275,9 @@ import {
 } from "./sidebar/SidebarThreadGroup";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { ScheduledSidebarGroup } from "./scheduled/ScheduledSidebarGroup";
+// Local fork: home (Needs you, Sentralbord, Dashboard) and the thread status menu item.
+import { ForkHomeSidebarHeader, ForkHomeSidebarTop } from "./fork/home/ForkHomeSidebar";
+import { forkThreadMenu } from "./fork/home/forkThreadMenu";
 import {
   SidebarCustomSectionDialogs,
   useSidebarCustomSections,
@@ -3507,8 +3510,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
+        // Local fork: "Set status…".
+        const statusMenu = forkThreadMenu(api.contextMenu, threadKey, gt`Set status…`);
         const clicked = await settlePromise(() =>
-          customSections.threadMenu(api.contextMenu, [threadKey]).show(
+          customSections.threadMenu(statusMenu, [threadKey]).show(
             buildSidebarThreadMenuItems(
               {
                 canOperate: readEnvironmentScope(
@@ -3899,10 +3904,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
+            {/* Local fork: Sentralbord and Dashboard. */}
+            <ForkHomeSidebarHeader />
           </SidebarGroup>
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          {/* Local fork: Needs you, and the fork features that mount once. */}
+          <ForkHomeSidebarTop searching={isSearchingThreads} />
           {isSearchingThreads ? null : <ScheduledSidebarGroup />}
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
