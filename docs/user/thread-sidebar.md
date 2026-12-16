@@ -101,9 +101,18 @@ again. The open chat and chats that need you always stay visible.
 With custom sections, **Unsorted** collects loose active chats and unassigned drafts. It starts
 collapsed and keeps the open chat visible. Drag a chat onto **Unsorted** or choose **Remove from
 section** in its menu to take it out of a custom section. Removing a section returns its threads
-to their usual places. An agent can use a permanent section's UUID as the id of a native
-thread group. Those chats appear in that section. Manual placement takes priority over
-group membership, which takes priority over the project folder.
+to their usual places.
+
+Native thread groups (beta) live inside sections. A group whose chats you placed in a section,
+or whose project is linked to one, shows there as its own collapsible heading with a count; the
+whole group follows, also chats from other projects. When the group's chats point to several
+sections, a section you placed chats in by hand wins over a linked one, and the section higher
+in the sidebar wins a tie. Drop chats on a group's heading to place them in the section and add
+them to the group. The heading's **+** starts a chat in the group, and its menu renames or
+ungroups it (when thread groups are on for that machine) or takes the whole group out of the
+section. A chat goes where you placed it by hand first, then where its group lives, then where
+its linked project lives. An agent can also use a section's UUID as the id of a native group to
+put chats straight into that section, without a heading of their own.
 
 Choose **Link folder** from a section's menu to use an existing folder as its project. The
 project's chats appear in the section unless you move them elsewhere. Click the **+** beside
@@ -119,6 +128,31 @@ section, choose **Start chats in folder…** instead. Several sections can share
 this way, and each keeps the chats started from it. A linked folder takes precedence. The **+**
 tooltip names the folder a new chat will use. If that folder's project is deleted or archived,
 the section shows a warning sign, and **+** asks you to choose another folder.
+
+### Needs you, Dashboard and Sentralbord (T3 Code Alex)
+
+**Needs you** at the top of the sidebar lists every chat that waits for you, across projects and
+sections: questions, approvals, failures and unread replies, most urgent first. It hides while
+nothing waits. Click its name to fold it; each device remembers that. Its light offers the same
+**Mark all as read** and **Resume at reset** actions as a section's light.
+
+The row under the search has **Dashboard** and **Sentralbord**. **Dashboard** (also in the
+command palette) shows what needs you, what is working, finished chats you have not read and
+what is scheduled today, with tabs for cleanup, usage and labels. **Sentralbord** opens today's
+newest chat whose title starts with the prefix set on the Dashboard ("Sentralbord" by default).
+
+- **Cleanup**: lists finished, read, one-off chats that have been quiet a while, so you can
+  archive them in one go with Undo. Pinned, grouped, labeled, scheduled, linked, snoozed and
+  waiting chats are never offered. **Automatic archiving** is off until you turn it on, only
+  covers chats from after that moment, archives at most ten at a time and lists what it archived
+  so you can restore it.
+- **Usage**: shows how much each signed-in provider has left. When the open chat's provider runs
+  low, the sidebar warns and offers to continue on a provider with room; the switch only takes
+  effect when you send. **Prepare the switch automatically** is off until you turn it on, and
+  never replaces a model you picked yourself.
+- **Labels**: right-click a chat and choose **Set status…** to give it a status (such as Urgent
+  or Waiting on customer) and an optional follow-up date. The status shows as a small icon on
+  the row, and the Labels tab lists labeled chats by due date. Labels stay on this device.
 
 ## Settle, snooze, and archive
 
