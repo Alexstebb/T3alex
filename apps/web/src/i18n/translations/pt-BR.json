@@ -23867,5 +23867,11 @@
   "6eb3e08a6f9ed3e4": "Escolha uma pasta de projeto disponível para esta seção.",
   "1d378c7e35fe00eb": "Sem seção",
   "9880288bddc83b5a": ["Arquivar (", ["count"], ")"],
-  "a5f5a7f14358cbe7": "Arquivar as conversas selecionadas?"
+  "a5f5a7f14358cbe7": "Arquivar as conversas selecionadas?",
+  "b2585965f7722e48": ["Não foi possível adicionar a ", ["group"]],
+  "70c918b4f5734630": "Os grupos de threads estão desativados ou indisponíveis nesta conexão. Os chats continuam na seção.",
+  "6307a010a60d347e": "Não foi possível iniciar um chat neste grupo",
+  "578a2b7472eb9d40": ["Novo chat em ", ["group"]],
+  "be8e420a772a16e0": ["Opções do grupo ", ["group"]],
+  "e48a243c072dfb67": "Remover grupo da seção"
 }

@@ -25,7 +25,12 @@ import {
 import { useGT } from "gt-react";
 import { create } from "zustand";
 
-import { getLocalStorageItem, removeLocalStorageItem } from "../../hooks/useLocalStorage";
+import {
+  getLocalStorageItem,
+  removeLocalStorageItem,
+  useLocalStorage,
+  writeLocalStorageValue,
+} from "../../hooks/useLocalStorage";
 import {
   getClientSettings,
   persistClientSettingsPatch,
@@ -43,7 +48,6 @@ import { useScheduledListedRunThreadKeys } from "../scheduled/useScheduledRunThr
 import type { SidebarSection } from "../Sidebar.logic";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
-  arrangeSectionThreads,
   hidesScheduledRun,
   SECTION_INITIAL_ROW_COUNT,
   SECTION_ROW_PAGE_COUNT,
@@ -53,6 +57,7 @@ import {
   sectionLampToneOfVisitedThread,
   type SectionLampTone,
 } from "./sidebarSectionLamp.logic";
+import { arrangeSectionGroupRows, type SectionRow } from "./sidebarSectionGroups.logic";
 
 const LEGACY_SECTIONS_STORAGE_KEY = "t3code:sidebar:custom-sections";
 const LegacySidebarSections = Schema.Array(SidebarCustomSectionSchema);
@@ -115,6 +120,8 @@ export interface SidebarSectionDisplay {
   readonly scheduledRunThreadKeys: ReadonlySet<string>;
   readonly toneOf: (thread: EnvironmentThreadShell) => SectionLampTone | null;
   readonly rowLimit: (sectionId: string) => number;
+  /** Whether the user folded a native group inside this section. */
+  readonly groupCollapsed?: (sectionId: string, groupId: string) => boolean;
 }
 
 const NO_KEYS: ReadonlySet<string> = new Set();
@@ -123,7 +130,26 @@ const DEFAULT_SECTION_DISPLAY: SidebarSectionDisplay = {
   scheduledRunThreadKeys: NO_KEYS,
   toneOf: (thread) => sectionLampToneOfVisitedThread(thread, undefined),
   rowLimit: () => SECTION_INITIAL_ROW_COUNT,
+  groupCollapsed: () => false,
 };
+
+// Which native groups are folded inside which section; a per-device convenience like the
+// collapse state of upstream's group headings.
+const COLLAPSED_SECTION_GROUPS_KEY = "t3code:sidebar:section-collapsed-groups";
+const CollapsedSectionGroups = Schema.Array(Schema.String);
+const NO_COLLAPSED_GROUPS: readonly string[] = [];
+const collapsedGroupKey = (sectionId: string, groupId: string) => `${sectionId}\n${groupId}`;
+
+export function toggleSidebarSectionGroup(sectionId: string, groupId: string) {
+  const key = collapsedGroupKey(sectionId, groupId);
+  writeLocalStorageValue(
+    COLLAPSED_SECTION_GROUPS_KEY,
+    (current: readonly string[]) =>
+      current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
+    NO_COLLAPSED_GROUPS,
+    CollapsedSectionGroups,
+  );
+}
 
 // How far each open section is unfolded; kept for the session only.
 const useSectionRowLimitStore = create<{ readonly limits: Readonly<Record<string, number>> }>(
@@ -151,11 +177,18 @@ export function useSidebarSectionIndex() {
   const scheduledRunThreadKeys = useScheduledListedRunThreadKeys();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const limits = useSectionRowLimitStore((state) => state.limits);
+  const [collapsedGroups] = useLocalStorage(
+    COLLAPSED_SECTION_GROUPS_KEY,
+    NO_COLLAPSED_GROUPS,
+    CollapsedSectionGroups,
+  );
   return indexSidebarSections(sections, {
     scheduledRunThreadKeys,
     toneOf: (thread) =>
       sectionLampToneOfVisitedThread(thread, localLastVisitedAtById[threadShellKey(thread)]),
     rowLimit: (sectionId) => limits[sectionId] ?? SECTION_INITIAL_ROW_COUNT,
+    groupCollapsed: (sectionId, groupId) =>
+      collapsedGroups.includes(collapsedGroupKey(sectionId, groupId)),
   });
 }
 
@@ -183,6 +216,13 @@ export function indexSidebarSections(
           ],
     ),
   );
+  const order = new Map(sections.map((section, index) => [section.id, index]));
+  const excludes = (sectionId: string, key: string) =>
+    byId.get(sectionId)?.excludedThreadKeys?.includes(key) === true;
+  const linkedSection = (key: string, environmentId: EnvironmentId, projectId: ProjectId) => {
+    const match = linked.get(scopedProjectKey(scopeProjectRef(environmentId, projectId)));
+    return match && !match.excluded.has(key) ? match.id : null;
+  };
   return {
     sections,
     display,
@@ -192,26 +232,70 @@ export function indexSidebarSections(
     linksEveryProject(projectRefs: readonly ScopedProjectRef[]) {
       return projectRefs.every((ref) => linked.has(scopedProjectKey(ref)));
     },
+    /**
+     * The section each native group lives in: where its members were placed by hand, else
+     * where a linked project pulls them in. The first section in the sidebar wins a tie.
+     */
+    groupSections(threads: readonly SectionPlacementThread[]): ReadonlyMap<string, string> {
+      const result = new Map<string, string>();
+      if (sections.length === 0) return result;
+      const candidates = new Map<string, { manual: Set<string>; linked: Set<string> }>();
+      for (const thread of threads) {
+        const groupId = thread.group?.id;
+        if (groupId === undefined || byId.has(groupId)) continue;
+        const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+        const assigned = manual.get(key);
+        const viaLink =
+          assigned === undefined
+            ? linkedSection(key, thread.environmentId, thread.projectId)
+            : null;
+        if (assigned === undefined && viaLink === null) continue;
+        let entry = candidates.get(groupId);
+        if (entry === undefined) {
+          entry = { manual: new Set(), linked: new Set() };
+          candidates.set(groupId, entry);
+        }
+        if (assigned !== undefined) entry.manual.add(assigned);
+        else if (viaLink !== null) entry.linked.add(viaLink);
+      }
+      const first = (ids: ReadonlySet<string>) =>
+        [...ids].toSorted((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))[0];
+      for (const [groupId, { manual: byHand, linked: byLink }] of candidates) {
+        const sectionId = first(byHand.size > 0 ? byHand : byLink);
+        if (sectionId !== undefined) result.set(groupId, sectionId);
+      }
+      return result;
+    },
+    /**
+     * A chat's section: where it was placed by hand, else its native group's section (a
+     * group whose id is a section's UUID, or `groupSections`), else its linked project's.
+     */
     forThread(
       environmentId: EnvironmentId,
       threadId: ThreadId,
       projectId: ProjectId,
       groupId?: string,
+      sectionIdByGroup?: ReadonlyMap<string, string>,
     ) {
       if (sections.length === 0) return null;
       const key = scopedThreadKey(scopeThreadRef(environmentId, threadId));
       const assigned = manual.get(key);
       if (assigned !== undefined) return assigned;
-      // Agents can target a permanent section by reusing its UUID as the native
-      // group id. Other groups keep their native heading, even in linked projects.
       if (groupId !== undefined) {
-        const section = byId.get(groupId);
-        return section && !section.excludedThreadKeys?.includes(key) ? section.id : null;
+        const viaGroup = byId.has(groupId) ? groupId : sectionIdByGroup?.get(groupId);
+        if (viaGroup !== undefined && !excludes(viaGroup, key)) return viaGroup;
       }
-      const match = linked.get(scopedProjectKey(scopeProjectRef(environmentId, projectId)));
-      return match && !match.excluded.has(key) ? match.id : null;
+      return linkedSection(key, environmentId, projectId);
     },
   };
+}
+
+/** What placing a chat in a section reads from it. */
+export interface SectionPlacementThread {
+  readonly environmentId: EnvironmentId;
+  readonly id: ThreadId;
+  readonly projectId: ProjectId;
+  readonly group?: { readonly id: string } | null | undefined;
 }
 
 export function linkSidebarSectionProject(
@@ -283,10 +367,16 @@ export function sidebarSectionChatProject<
   };
 }
 
+/**
+ * Places chats by hand in `destination`, or takes them out of every section when it is null.
+ * `holding` names the section each chat shows in now, so one that only its group or linked
+ * project put there is kept out of it too.
+ */
 export function moveThreadsToSidebarSection(
   sections: readonly CustomSidebarSection[],
   threadKeys: readonly string[],
   destination: string | null,
+  holding?: ReadonlyMap<string, string>,
 ) {
   if (
     threadKeys.length === 0 ||
@@ -295,17 +385,27 @@ export function moveThreadsToSidebarSection(
     return sections;
   }
   const moving = new Set(threadKeys);
-  return sections.map((section) => {
+  return sections.map((section): CustomSidebarSection => {
     if (section.id === destination) {
-      return { ...section, threadKeys: [...new Set([...section.threadKeys, ...moving])] };
+      const excluded = section.excludedThreadKeys?.filter((key) => !moving.has(key));
+      const placed = { ...section, threadKeys: [...new Set([...section.threadKeys, ...moving])] };
+      return excluded === undefined || excluded.length === section.excludedThreadKeys?.length
+        ? placed
+        : { ...placed, excludedThreadKeys: excluded };
     }
     const remaining = section.threadKeys.filter((key) => !moving.has(key));
-    if (destination === null && section.projectKey !== undefined) {
-      return {
-        ...section,
-        threadKeys: remaining,
-        excludedThreadKeys: [...new Set([...(section.excludedThreadKeys ?? []), ...moving])],
-      };
+    if (destination === null) {
+      const keepOut =
+        section.projectKey !== undefined
+          ? [...moving]
+          : threadKeys.filter((key) => holding?.get(key) === section.id);
+      if (keepOut.length > 0) {
+        return {
+          ...section,
+          threadKeys: remaining,
+          excludedThreadKeys: [...new Set([...(section.excludedThreadKeys ?? []), ...keepOut])],
+        };
+      }
     }
     return remaining.length === section.threadKeys.length
       ? section
@@ -458,6 +558,7 @@ export function splitCustomSidebarSections(
     [partition.settledThreads, "settled"],
   ] as const;
   const searchableThreads = sectionsByStatus.flatMap(([threads]) => threads);
+  const sectionIdByGroup = sectionIndex.groupSections(searchableThreads);
   const sectionIdByThread = new Map<string, string>();
   const sectionThreads = new Map<string, EnvironmentThreadShell[]>();
   const sectionByThreadKey = new Map<string, SidebarSection>();
@@ -470,6 +571,7 @@ export function splitCustomSidebarSections(
         thread.id,
         thread.projectId,
         thread.group?.id,
+        sectionIdByGroup,
       );
       if (sectionId !== null) {
         sectionIdByThread.set(key, sectionId);
@@ -509,24 +611,32 @@ export function splitCustomSidebarSections(
         threads: shown,
         hiddenThreads,
         lamp: resolveSidebarSectionLamp(hiddenThreads, display.toneOf),
+        rows: shown.map((thread): SectionRow<EnvironmentThreadShell> => ({
+          kind: "thread",
+          thread,
+          groupId: null,
+        })),
         foldedCount: 0,
         unfolded: false,
       };
     }
     const limit = display.rowLimit(section.id);
-    const arranged = arrangeSectionThreads({
+    const arranged = arrangeSectionGroupRows<EnvironmentThreadShell>({
       threads,
       keyOf: threadShellKey,
       toneOf: display.toneOf,
       isPinned: (thread) => thread.pinnedAt != null,
       routeThreadKey: routeRowThreadKey,
       limit,
+      isGroupCollapsed: (groupId) => display.groupCollapsed?.(section.id, groupId) ?? false,
+      sectionId: section.id,
     });
     return {
       section,
       threads: arranged.threads,
       hiddenThreads: NO_THREADS,
       lamp: null,
+      rows: arranged.rows,
       foldedCount: arranged.foldedCount,
       unfolded: limit > SECTION_INITIAL_ROW_COUNT,
     };
@@ -544,12 +654,17 @@ export function splitCustomSidebarSections(
     customSectionThreads: {
       groups,
       sectionIdByThread,
+      sectionIdByGroup,
       sectionByThreadKey,
       renderedThreadKeys: new Set(groups.flatMap(({ threads }) => threads.map(threadShellKey))),
       layoutKey: JSON.stringify(
-        groups.map(({ section, threads, foldedCount }) => [
+        groups.map(({ section, rows, foldedCount }) => [
           section.id,
-          threads.map(threadShellKey),
+          rows.map((row) =>
+            row.kind === "thread"
+              ? threadShellKey(row.thread)
+              : `group:${row.heading.group.id}:${row.heading.collapsed}`,
+          ),
           foldedCount,
         ]),
       ),

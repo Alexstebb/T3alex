@@ -25557,5 +25557,11 @@
   "6eb3e08a6f9ed3e4": "Wybierz dostępny folder projektu dla tej sekcji.",
   "1d378c7e35fe00eb": "Nieposortowane",
   "9880288bddc83b5a": ["Archiwizuj (", ["count"], ")"],
-  "a5f5a7f14358cbe7": "Zarchiwizować wybrane wątki?"
+  "a5f5a7f14358cbe7": "Zarchiwizować wybrane wątki?",
+  "b2585965f7722e48": ["Nie można dodać do ", ["group"]],
+  "70c918b4f5734630": "Grupy wątków są wyłączone lub niedostępne w tym połączeniu. Czaty pozostają w sekcji.",
+  "6307a010a60d347e": "Nie można rozpocząć czatu w tej grupie",
+  "578a2b7472eb9d40": ["Nowy czat w ", ["group"]],
+  "be8e420a772a16e0": ["Opcje grupy ", ["group"]],
+  "e48a243c072dfb67": "Usuń grupę z sekcji"
 }

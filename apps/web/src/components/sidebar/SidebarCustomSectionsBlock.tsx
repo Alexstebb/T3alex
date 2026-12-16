@@ -1,5 +1,6 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
+  parseScopedThreadKey,
   scopedProjectKey,
   scopeProjectRef,
   scopedThreadKey,
@@ -15,6 +16,7 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import {
   AuthOrchestrationOperateScope,
   type ContextMenuItem,
+  type ThreadGroup,
   type ContextMenuSource,
   type EnvironmentId,
   type LocalApi,
@@ -31,7 +33,12 @@ import { useComposerDraftStore, type DraftId } from "../../composerDraftStore";
 import { isElectron } from "../../env";
 import type { useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { readLocalApi } from "../../localApi";
-import { useProjects, waitForProject } from "../../state/entities";
+import {
+  readEnvironmentThreadGroupsEnabled,
+  readThreadShell,
+  useProjects,
+  waitForProject,
+} from "../../state/entities";
 import {
   readEnvironment,
   useConnectedEnvironmentIds,
@@ -45,12 +52,19 @@ import { getEnvironmentBrowsePlatform } from "../CommandPalette.logic";
 import type { SidebarSection } from "../Sidebar.logic";
 import { useSidebarMobile } from "../ui/sidebar";
 import { stackedThreadToast, toastManager } from "../ui/toast";
+import { openThreadGroupDialog, useSetThreadGroups } from "../ThreadGroupDialog";
 import {
   SidebarCustomSectionHeader,
   SidebarSectionFolderDialog,
   SidebarSectionNameDialog,
 } from "./SidebarCustomSection";
 import type { SidebarDraftBlock } from "./SidebarDraftBlock";
+import { SidebarSectionGroupHeading } from "./SidebarSectionGroupHeading";
+import {
+  parseSectionDropTarget,
+  sectionGroupDropTarget,
+  sectionGroupRowId,
+} from "./sidebarSectionGroups.logic";
 import {
   closeSectionFolderDialog,
   customSectionAtPoint,
@@ -63,6 +77,7 @@ import {
   showMoreSectionRows,
   sidebarSectionChatProject,
   sidebarSectionRowId,
+  toggleSidebarSectionGroup,
   UNSORTED_SECTION_DROP_TARGET,
   useSectionFolderDialogRequest,
   useSidebarSectionThreads,
@@ -93,6 +108,18 @@ function isSectionMenuAction(action: string): action is SectionMenuAction {
 
 function threadShellKey(thread: Pick<EnvironmentThreadShell, "environmentId" | "id">) {
   return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+}
+
+/** Whether every one of these chats' machines can change their thread groups now. */
+function canChangeGroups(threads: readonly Pick<EnvironmentThreadShell, "environmentId">[]) {
+  return (
+    threads.length > 0 &&
+    threads.every(
+      (thread) =>
+        readEnvironmentThreadGroupsEnabled(thread.environmentId) &&
+        readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope),
+    )
+  );
 }
 
 /**
@@ -135,7 +162,13 @@ export function useSidebarCustomSections(input: {
       draftIds.map((draftId) => {
         const session = store.draftThreadsByThreadKey[draftId];
         return session
-          ? sectionIndex.forThread(session.environmentId, session.threadId, session.projectId)
+          ? sectionIndex.forThread(
+              session.environmentId,
+              session.threadId,
+              session.projectId,
+              session.group?.id,
+              threads.sectionIdByGroup,
+            )
           : null;
       }),
     ),
@@ -153,6 +186,33 @@ export function useSidebarCustomSections(input: {
   }
   const hasSections = sections.length > 0;
   const { sectionIdByThread, renderedThreadKeys } = threads;
+  const setThreadGroups = useSetThreadGroups();
+  const groupsById = new Map<string, ThreadGroup>(
+    threads.groups.flatMap(({ rows }) =>
+      rows.flatMap((row) =>
+        row.kind === "group" ? [[row.heading.group.id, row.heading.group]] : [],
+      ),
+    ),
+  );
+  const joinGroup = (threadKeys: readonly string[], group: ThreadGroup) => {
+    const joining = threadKeys.flatMap((key) => {
+      const ref = parseScopedThreadKey(key);
+      const thread = ref === null ? null : readThreadShell(ref);
+      return thread === null || thread.group?.id === group.id ? [] : [thread];
+    });
+    if (joining.length === 0) return;
+    if (!canChangeGroups(joining)) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not add to ${{ group: group.name }}`,
+          description: gt`Thread groups are off or unavailable on this connection. The chats stay in the section.`,
+        }),
+      );
+      return;
+    }
+    void setThreadGroups(joining.map((thread) => ({ thread, group })));
+  };
 
   const menuItem = (threadKeys: readonly string[]): ContextMenuItem<SectionMenuAction> => ({
     id: "section:menu",
@@ -175,7 +235,9 @@ export function useSidebarCustomSections(input: {
       setNameDialog({ section: null, threadKeys });
     } else {
       const sectionId = action === "section:clear" ? null : action.slice("section:".length);
-      setSidebarSections((current) => moveThreadsToSidebarSection(current, threadKeys, sectionId));
+      setSidebarSections((current) =>
+        moveThreadsToSidebarSection(current, threadKeys, sectionId, sectionIdByThread),
+      );
     }
   };
   const saveSectionName = (name: string) => {
@@ -250,11 +312,16 @@ export function useSidebarCustomSections(input: {
       (ownsRowDrag(drag.activeKey, draggableThreadKeys) || drag.targetCustomSectionId !== null),
     dropTargetAt: (list: HTMLElement | null, point: { readonly x: number; readonly y: number }) =>
       hasSections ? customSectionAtPoint(list, point, sectionIdByThread) : null,
-    dropThreads: (threadKeys: readonly string[], sectionId: string) => {
+    dropThreads: (threadKeys: readonly string[], target: string) => {
+      const { sectionId, groupId } = parseSectionDropTarget(target);
       const destination = sectionId === UNSORTED_SECTION_DROP_TARGET ? null : sectionId;
       const moving =
         destination === null ? threadKeys.filter((key) => sectionIdByThread.has(key)) : threadKeys;
-      setSidebarSections((current) => moveThreadsToSidebarSection(current, moving, destination));
+      setSidebarSections((current) =>
+        moveThreadsToSidebarSection(current, moving, destination, sectionIdByThread),
+      );
+      const group = groupId === null ? undefined : groupsById.get(groupId);
+      if (group !== undefined) joinGroup(moving, group);
     },
     /**
      * Wraps a context menu so it offers "Move to section" (first, or before `insertBefore`)
@@ -292,6 +359,7 @@ export function useSidebarCustomSections(input: {
         thread: EnvironmentThreadShell,
         section: SidebarSection,
         folderRow?: string,
+        navigationParent?: string,
       ) => ReactNode,
       draftBlock: ReactNode,
       dropTargetId: string | null,
@@ -392,13 +460,91 @@ export function useSidebarCustomSections(input: {
             }),
           );
         }
-        for (const thread of group.threads) {
+        for (const row of group.rows) {
+          if (row.kind === "thread") {
+            rows.push(
+              renderThreadRow(
+                row.thread,
+                threads.sectionByThreadKey.get(threadShellKey(row.thread))!,
+                sidebarSectionRowId(section.id),
+                row.groupId === null ? undefined : sectionGroupRowId(section.id, row.groupId),
+              ),
+            );
+            continue;
+          }
+          const { heading } = row;
+          const { members } = heading;
+          const groupable = canChangeGroups(members);
+          // A new chat joins the group in the project of its most recent member.
+          const newChatHome = members.find(
+            (member) =>
+              connected.has(member.environmentId) &&
+              readEnvironmentThreadGroupsEnabled(member.environmentId) &&
+              readEnvironmentScope(member.environmentId, AuthOrchestrationOperateScope),
+          );
           rows.push(
-            renderThreadRow(
-              thread,
-              threads.sectionByThreadKey.get(threadShellKey(thread))!,
-              sidebarSectionRowId(section.id),
-            ),
+            <SidebarSectionGroupHeading
+              key={sectionGroupRowId(section.id, heading.group.id)}
+              sectionId={section.id}
+              group={heading.group}
+              count={members.length}
+              collapsed={heading.collapsed}
+              lamp={heading.lamp}
+              isDropTarget={dropTargetId === sectionGroupDropTarget(section.id, heading.group.id)}
+              onToggle={() => toggleSidebarSectionGroup(section.id, heading.group.id)}
+              onNewChat={
+                newChatHome === undefined
+                  ? undefined
+                  : () => {
+                      if (isMobile) setOpenMobile(false);
+                      void newThreadContext
+                        .handleNewThread(
+                          scopeProjectRef(newChatHome.environmentId, newChatHome.projectId),
+                          { group: heading.group },
+                        )
+                        .catch((error: unknown) => {
+                          toastManager.add(
+                            stackedThreadToast({
+                              type: "error",
+                              title: gt`Could not start a chat in this group`,
+                              description:
+                                thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
+                            }),
+                          );
+                        });
+                    }
+              }
+              onRename={
+                groupable
+                  ? () =>
+                      openThreadGroupDialog({
+                        kind: "rename",
+                        group: heading.group,
+                        threads: members,
+                      })
+                  : undefined
+              }
+              onUngroup={
+                groupable
+                  ? () =>
+                      openThreadGroupDialog({
+                        kind: "dissolve",
+                        group: heading.group,
+                        threads: members,
+                      })
+                  : undefined
+              }
+              onMoveOut={() =>
+                setSidebarSections((current) =>
+                  moveThreadsToSidebarSection(
+                    current,
+                    members.map(threadShellKey),
+                    null,
+                    sectionIdByThread,
+                  ),
+                )
+              }
+            />,
           );
         }
         const moreRow = (kind: "more" | "less") => (

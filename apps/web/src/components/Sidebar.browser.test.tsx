@@ -845,9 +845,13 @@ describe("custom sidebar sections", () => {
       .toBeInTheDocument();
     await expect.element(screen.getByText("Review", { exact: true })).toBeInTheDocument();
     expect(screen.container.querySelectorAll("[data-project-folder]")).toHaveLength(1);
+    // The linked project pulls the native group into its section, under the section's heading.
     expect(screen.container.querySelectorAll('[data-sidebar-row^="group:active:"]')).toHaveLength(
-      1,
+      0,
     );
+    expect(
+      screen.container.querySelectorAll('[data-sidebar-row="section-group:work:independent"]'),
+    ).toHaveLength(1);
     expect(
       screen.container.querySelector('[data-sidebar-parent="custom-section:clients"]')?.textContent,
     ).toContain("Thread 1");

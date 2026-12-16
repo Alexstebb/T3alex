@@ -23695,5 +23695,11 @@
   "6eb3e08a6f9ed3e4": "Välj en tillgänglig projektmapp för den här sektionen.",
   "1d378c7e35fe00eb": "Osorterat",
   "9880288bddc83b5a": ["Arkivera (", ["count"], ")"],
-  "a5f5a7f14358cbe7": "Arkivera de valda trådarna?"
+  "a5f5a7f14358cbe7": "Arkivera de valda trådarna?",
+  "b2585965f7722e48": ["Kunde inte lägga till i ", ["group"]],
+  "70c918b4f5734630": "Trådgrupper är avstängda eller otillgängliga på den här anslutningen. Chattarna stannar i sektionen.",
+  "6307a010a60d347e": "Kunde inte starta en chatt i den här gruppen",
+  "578a2b7472eb9d40": ["Ny chatt i ", ["group"]],
+  "be8e420a772a16e0": ["Gruppalternativ för ", ["group"]],
+  "e48a243c072dfb67": "Ta bort gruppen från sektionen"
 }

@@ -23858,5 +23858,11 @@
   "6eb3e08a6f9ed3e4": "Elige una carpeta de proyecto disponible para esta sección.",
   "1d378c7e35fe00eb": "Sin clasificar",
   "9880288bddc83b5a": ["Archivar (", ["count"], ")"],
-  "a5f5a7f14358cbe7": "¿Archivar las conversaciones seleccionadas?"
+  "a5f5a7f14358cbe7": "¿Archivar las conversaciones seleccionadas?",
+  "b2585965f7722e48": ["No se pudo añadir a ", ["group"]],
+  "70c918b4f5734630": "Los grupos de hilos están desactivados o no disponibles en esta conexión. Los chats se quedan en la sección.",
+  "6307a010a60d347e": "No se pudo iniciar un chat en este grupo",
+  "578a2b7472eb9d40": ["Nuevo chat en ", ["group"]],
+  "be8e420a772a16e0": ["Opciones de grupo para ", ["group"]],
+  "e48a243c072dfb67": "Quitar el grupo de la sección"
 }

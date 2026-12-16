@@ -23556,5 +23556,11 @@
   "6eb3e08a6f9ed3e4": "Choose an available project folder for this section.",
   "1d378c7e35fe00eb": "Unsorted",
   "9880288bddc83b5a": ["Archive (", ["count"], ")"],
-  "a5f5a7f14358cbe7": "Archive selected threads?"
+  "a5f5a7f14358cbe7": "Archive selected threads?",
+  "b2585965f7722e48": ["Could not add to ", ["group"]],
+  "70c918b4f5734630": "Thread groups are off or unavailable on this connection. The chats stay in the section.",
+  "6307a010a60d347e": "Could not start a chat in this group",
+  "578a2b7472eb9d40": ["New chat in ", ["group"]],
+  "be8e420a772a16e0": ["Group options for ", ["group"]],
+  "e48a243c072dfb67": "Remove group from section"
 }

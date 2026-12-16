@@ -23921,5 +23921,11 @@
   "6eb3e08a6f9ed3e4": "Wähle einen verfügbaren Projektordner für diesen Abschnitt.",
   "1d378c7e35fe00eb": "Unsortiert",
   "9880288bddc83b5a": ["Archivieren (", ["count"], ")"],
-  "a5f5a7f14358cbe7": "Ausgewählte Threads archivieren?"
+  "a5f5a7f14358cbe7": "Ausgewählte Threads archivieren?",
+  "b2585965f7722e48": ["Konnte nicht zu ", ["group"], " hinzufügen"],
+  "70c918b4f5734630": "Thread-Gruppen sind auf dieser Verbindung aus oder nicht verfügbar. Die Chats bleiben im Abschnitt.",
+  "6307a010a60d347e": "Konnte keinen Chat in dieser Gruppe starten",
+  "578a2b7472eb9d40": ["Neuer Chat in ", ["group"]],
+  "be8e420a772a16e0": ["Gruppenoptionen für ", ["group"]],
+  "e48a243c072dfb67": "Gruppe aus dem Abschnitt entfernen"
 }
