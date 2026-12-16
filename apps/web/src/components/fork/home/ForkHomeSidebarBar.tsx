@@ -25,13 +25,15 @@ function BarButton(props: {
   disabled?: boolean;
   onClick: () => void;
   trailing?: ReactNode;
+  /** Sized to its content: the label never truncates and the other button gives way. */
+  fit?: boolean;
 }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           // A disabled button fires no pointer events, so the tooltip hangs on a wrapper.
-          <span className="flex min-w-0 flex-1" />
+          <span className={props.fit ? "flex shrink-0" : "flex min-w-0 flex-1"} />
         }
       >
         <button
@@ -45,7 +47,9 @@ function BarButton(props: {
           )}
         >
           {props.icon}
-          <span className="min-w-0 flex-1 truncate">{props.label}</span>
+          <span className={props.fit ? "whitespace-nowrap" : "min-w-0 flex-1 truncate"}>
+            {props.label}
+          </span>
           {props.trailing}
         </button>
       </TooltipTrigger>
@@ -102,6 +106,7 @@ function DashboardButton({ needsYouCount }: { needsYouCount: number }) {
   return (
     <BarButton
       label={gt`Dashboard`}
+      fit
       tooltip={gt`Open your dashboard`}
       icon={<LayoutDashboardIcon aria-hidden className="size-3.5 shrink-0" />}
       active={active}
