@@ -24,7 +24,7 @@ export function useHomeThreadInput(): HomeThreadInput<EnvironmentThreadShell> {
   const scheduledRunThreadKeys = useScheduledListedRunThreadKeys();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   // Re-evaluates snoozes each minute, like the sidebar's shelves.
-  const now = Date.parse(useNowMinute());
+  const now = Date.parse(`${useNowMinute()}:00Z`);
   return {
     threads,
     delegatedUnderParent,

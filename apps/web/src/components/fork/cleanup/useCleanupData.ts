@@ -107,7 +107,7 @@ export function useCleanupData(): CleanupData {
     unavailableEnvironmentCount: environments.length - readyEnvironmentIds.size,
     sectionNameByThread,
     context: {
-      nowMs: Date.parse(nowIso),
+      nowMs: Date.parse(`${nowIso}:00Z`),
       activeThreadKey: activeRef === null ? null : scopedThreadKey(activeRef),
       readyEnvironmentIds,
       scheduledThreadKeys,

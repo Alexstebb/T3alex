@@ -335,7 +335,7 @@ function AutoArchiveSettings() {
   const id = useId();
   const [settings, setSettings] = useCleanupSettings();
   const [log] = useAutoArchiveLog();
-  const nowMs = Date.parse(useNowMinute());
+  const nowMs = Date.parse(`${useNowMinute()}:00Z`);
   const { restore } = useCleanupArchiver();
   const [restoring, setRestoring] = useState(false);
 
