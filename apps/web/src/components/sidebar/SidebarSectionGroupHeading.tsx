@@ -12,6 +12,7 @@ import { sidebarSectionRowId } from "./sidebarSections";
 import { sectionGroupDropTarget, sectionGroupRowId } from "./sidebarSectionGroups.logic";
 import type { SectionLamp } from "./sidebarSectionLamp.logic";
 import { SidebarSectionLamp } from "./SidebarSectionLamp";
+import "./sidebarSectionGroups.css";
 
 /**
  * A native thread group's heading inside a permanent section. Dropping chats on it places

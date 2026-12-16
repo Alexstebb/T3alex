@@ -360,7 +360,6 @@ export function useSidebarCustomSections(input: {
         section: SidebarSection,
         folderRow?: string,
         navigationParent?: string,
-        sectionGroupMember?: { readonly last: boolean },
       ) => ReactNode,
       draftBlock: ReactNode,
       dropTargetId: string | null,
@@ -461,18 +460,14 @@ export function useSidebarCustomSections(input: {
             }),
           );
         }
-        for (const [index, row] of group.rows.entries()) {
+        for (const row of group.rows) {
           if (row.kind === "thread") {
-            const next = group.rows[index + 1];
             rows.push(
               renderThreadRow(
                 row.thread,
                 threads.sectionByThreadKey.get(threadShellKey(row.thread))!,
                 sidebarSectionRowId(section.id),
                 row.groupId === null ? undefined : sectionGroupRowId(section.id, row.groupId),
-                row.groupId === null
-                  ? undefined
-                  : { last: next?.kind !== "thread" || next.groupId !== row.groupId },
               ),
             );
             continue;

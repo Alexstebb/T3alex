@@ -15,7 +15,7 @@ import { FORK_DASHBOARD_PATH } from "./forkHomeRoutes";
 import { useOpenHomeThread, useSentralbord } from "./useForkHome";
 
 const BAR_BUTTON =
-  "flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-sidebar-muted-foreground";
+  "flex h-7 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-left text-sm text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-sidebar-muted-foreground";
 
 function BarButton(props: {
   label: string;
@@ -24,16 +24,15 @@ function BarButton(props: {
   active: boolean;
   disabled?: boolean;
   onClick: () => void;
-  trailing?: ReactNode;
-  /** Sized to its content: the label never truncates and the other button gives way. */
-  fit?: boolean;
+  /** A small badge on the icon, so it never takes room from the label. */
+  badge?: ReactNode;
 }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           // A disabled button fires no pointer events, so the tooltip hangs on a wrapper.
-          <span className={props.fit ? "flex shrink-0" : "flex min-w-0 flex-1"} />
+          <span className="flex min-w-0 flex-1" />
         }
       >
         <button
@@ -46,11 +45,13 @@ function BarButton(props: {
             props.active && "bg-sidebar-row-active text-sidebar-foreground",
           )}
         >
-          {props.icon}
-          <span className={props.fit ? "whitespace-nowrap" : "min-w-0 flex-1 truncate"}>
-            {props.label}
+          <span className="relative flex shrink-0">
+            {props.icon}
+            {props.badge ? (
+              <span className="absolute -end-1.5 -top-1.5 flex">{props.badge}</span>
+            ) : null}
           </span>
-          {props.trailing}
+          <span className="min-w-0 flex-1 truncate">{props.label}</span>
         </button>
       </TooltipTrigger>
       <TooltipPopup>{props.tooltip}</TooltipPopup>
@@ -85,10 +86,10 @@ function SentralbordButton() {
       active={active}
       disabled={sentralbord === null}
       onClick={() => sentralbord && openThread(sentralbord.thread)}
-      trailing={
+      badge={
         tone === null ? null : (
-          <span data-fork-sentralbord-tone={tone} className="flex">
-            <SectionLampToneIcon tone={tone} />
+          <span data-fork-sentralbord-tone={tone} className="flex rounded-full bg-sidebar">
+            <SectionLampToneIcon tone={tone} className="size-2.5" />
           </span>
         )
       }
@@ -106,7 +107,6 @@ function DashboardButton({ needsYouCount }: { needsYouCount: number }) {
   return (
     <BarButton
       label={gt`Dashboard`}
-      fit
       tooltip={gt`Open your dashboard`}
       icon={<LayoutDashboardIcon aria-hidden className="size-3.5 shrink-0" />}
       active={active}
@@ -114,10 +114,13 @@ function DashboardButton({ needsYouCount }: { needsYouCount: number }) {
         if (isMobile) setOpenMobile(false);
         void navigate({ to: FORK_DASHBOARD_PATH });
       }}
-      trailing={
+      badge={
         needsYouCount > 0 ? (
-          <span className="text-xs tabular-nums text-sidebar-muted-foreground">
-            {needsYouCount}
+          <span
+            data-fork-dashboard-count
+            className="min-w-3.5 rounded-full bg-primary px-1 text-center text-3xs leading-3.5 font-medium tabular-nums text-primary-foreground"
+          >
+            {needsYouCount > 99 ? "99+" : needsYouCount}
           </span>
         ) : null
       }

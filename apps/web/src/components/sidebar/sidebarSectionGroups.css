@@ -1,0 +1,6 @@
+/* Local fork: a group's member rows inside a custom section keep their own row type and
+   step in behind a thin guide line, so the group's extent is visible. */
+li[data-thread-item]:has([data-sidebar-parent^="section-group:"]) {
+  margin-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--color-sidebar-border, currentColor);
+}

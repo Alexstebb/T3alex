@@ -325,6 +325,44 @@ describe("sidebar archive", () => {
   );
 });
 
+describe("fork home bar", () => {
+  it("fits Sentralbord and Dashboard at the default sidebar width with a status and a count", async () => {
+    using stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const home = project("home");
+    const threads = Array.from({ length: 120 }, (_, index) => ({
+      ...threadShell(home.id, index),
+      hasPendingUserInput: index > 0,
+      ...(index === 0 ? { title: "🧭 Sentralbordet 16.12", remoteWorking: true } : {}),
+    }));
+    using _projects = vi.spyOn(projectEntities, "useProjects").mockReturnValue([home]);
+    using _threads = vi.spyOn(projectEntities, "useQuietThreadShells").mockReturnValue(threads);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    await using screen = await render(
+      <SidebarProvider>
+        {/* The app's default sidebar width (16rem). */}
+        <div className="bg-sidebar" style={{ width: 256 }}>
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+    const bar = screen.container.querySelector<HTMLElement>("[data-fork-home-bar]")!;
+    await expect
+      .poll(() => bar.querySelector("[data-fork-dashboard-count]")?.textContent)
+      .toBe("99+");
+    expect(bar.querySelector("[data-fork-sentralbord-tone]")).not.toBeNull();
+    const barWidth = bar.getBoundingClientRect().width;
+    expect(barWidth).toBeGreaterThan(200);
+    expect(barWidth).toBeLessThanOrEqual(256);
+    const labels = [...bar.querySelectorAll<HTMLElement>("button .truncate")];
+    expect(labels.map((label) => label.textContent)).toEqual(["Sentralbord", "Dashboard"]);
+    for (const label of labels) expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  });
+});
+
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads
   it("does not re-render thread rows when a quick Mod shortcut opens and focuses the terminal", async () => {
@@ -854,6 +892,18 @@ describe("custom sidebar sections", () => {
     expect(
       screen.container.querySelectorAll('[data-sidebar-row="section-group:work:independent"]'),
     ).toHaveLength(1);
+    // Members keep their neighbours' row type and step in behind a guide line.
+    const member = screen.container.querySelector<HTMLElement>(
+      '[data-sidebar-parent="section-group:work:independent"]',
+    );
+    const neighbour = screen.container.querySelector<HTMLElement>(
+      '[data-sidebar-parent="custom-section:work"][role="button"]',
+    );
+    expect(neighbour?.dataset.testid).toBe("sidebar-row-folder");
+    expect(member?.dataset.testid).toBe("sidebar-row-folder");
+    const memberItem = member!.closest("li")!;
+    expect(getComputedStyle(memberItem).marginInlineStart).not.toBe("0px");
+    expect(getComputedStyle(memberItem).borderInlineStartWidth).toBe("1px");
     expect(
       screen.container.querySelector('[data-sidebar-parent="custom-section:clients"]')?.textContent,
     ).toContain("Thread 1");
