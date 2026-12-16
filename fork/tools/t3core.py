@@ -15,7 +15,10 @@ import sys
 CONFIG_NAME = "t3update.json"
 CONFIG_VERSION = 1
 BUILD_NAME = re.compile(r"^[0-9a-f]{7,40}$")
-MIGRATION_ENTRY = re.compile(r'^\s*\[(\d+),\s*"([A-Za-z0-9_]+)",\s*Migration\d+\]', re.M)
+MIGRATION_ENTRY = re.compile(
+    r'^\s*\[\s*(\d+),\s*"([A-Za-z0-9_]+)",\s*'
+    r'(?:Migration\d+|\(\)\s*=>\s*import\("\./Migrations/\d+_[A-Za-z0-9_]+\.ts"\))\s*,?\s*\]', re.M,
+)
 MIGRATIONS_FILE = "apps/server/src/persistence/Migrations.ts"
 # A build is used through these environment variables; one that does not know them would open the
 # installed app's profile or register t3code://, so the updater refuses it.
@@ -387,7 +390,8 @@ def builds_in_use(executable_paths, builds_dir):
 
 def parse_migrations(source):
     entries = [(int(i), n) for i, n in MIGRATION_ENTRY.findall(source)]
-    if not entries:
+    manifest = re.search(r"const migrationEntries = \[(.*?)\] as const;", source, re.S)
+    if not entries or (manifest and manifest[1].count("[") != len(entries)):
         raise ValueError("Could not read the migration list")
     return entries
 

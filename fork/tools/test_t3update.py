@@ -378,6 +378,13 @@ export const migrationEntries = [
         with self.assertRaises(ValueError):
             t3core.parse_migrations("nothing here")
 
+    def test_lazy_migrations_and_partially_unknown_lists(self):
+        lazy = self.source.replace("Migration0001", '() => import("./Migrations/001_Init.ts")').replace(
+            '[2, "Threads", Migration0002]', '[\n  2,\n  "Threads",\n  () => import("./Migrations/002_Threads.ts"),\n]')
+        self.assertEqual(t3core.parse_migrations(lazy), t3core.parse_migrations(self.source))
+        with self.assertRaises(ValueError):
+            t3core.parse_migrations(lazy.replace("Migration0003", "unknown()"))
+
     def test_new_migrations_and_blocking_states(self):
         build = t3core.parse_migrations(self.source)
         report = t3core.migration_report(build, t3core.recorded_migrations(self.database([(1, "Init")])))
