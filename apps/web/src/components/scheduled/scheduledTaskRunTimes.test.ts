@@ -15,6 +15,7 @@ import { newDraftTime } from "./scheduledTaskRunTimes";
 
 const task: ScheduledTask = {
   id: ScheduledTaskId.make("legacy-task"),
+  sendMode: "queue",
   title: "Review issues",
   prompt: "Review open issues",
   enabled: true,

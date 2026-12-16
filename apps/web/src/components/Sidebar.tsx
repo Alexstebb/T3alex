@@ -617,10 +617,35 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
   } = shelves;
+  // Native groups can span projects. Only loose chats from visible, unlinked
+  // projects belong in folders. Scratch and explicitly removed chats stay loose.
+  const sectionIndex = input.sectionIndex;
+  const hasSections = sectionIndex.sections.length > 0;
+  const visibleFolders =
+    folderGroups?.filter(
+      (group) =>
+        !hasSections ||
+        (!group.isScratch && !sectionIndex.linksEveryProject(group.memberProjectRefs)),
+    ) ?? null;
+  const folderProjects = new Set(
+    visibleFolders?.flatMap((folder) =>
+      folder.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`),
+    ),
+  );
+  const folderThreads: EnvironmentThreadShell[] = [];
+  const looseThreads: EnvironmentThreadShell[] = [];
+  for (const thread of activeThreads) {
+    const projectKey = `${thread.environmentId}:${thread.projectId}`;
+    if (!thread.group && folderProjects.has(projectKey) && !sectionIndex.linked.has(projectKey)) {
+      folderThreads.push(thread);
+    } else {
+      looseThreads.push(thread);
+    }
+  }
   const projectFolders =
-    folderGroups === null
+    visibleFolders === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : groupSidebarThreadsByProject(visibleFolders, folderThreads, keepEmpty).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -647,9 +672,8 @@ function useSidebarThreads(input: {
   const orderedThreads = [
     ...pinnedThreads,
     ...customSplit.customSectionThreads.groups.flatMap((group) => group.threads),
-    ...(projectFolders === null
-      ? activeThreads
-      : projectFolders.flatMap((folder) => folder.threads)),
+    ...(projectFolders?.flatMap((folder) => folder.threads) ?? []),
+    ...looseThreads,
     ...visibleWorkingThreads,
     ...visibleSnoozedThreads,
     ...renderedSettledThreads,
@@ -691,6 +715,7 @@ function useSidebarThreads(input: {
     workingShelfExpanded,
     toggleWorkingShelf: () => setWorkingShelfExpanded((value) => !value),
     projectFolders,
+    looseThreads,
     toggleProjectFolder: (group: SidebarProjectSnapshot) => {
       const keys = sidebarFolderExpansionKeys(group);
       setProjectExpanded(keys, !resolveProjectExpanded(projectExpandedById, keys));
@@ -1445,6 +1470,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     workingShelfExpanded,
     toggleWorkingShelf,
     projectFolders,
+    looseThreads,
     customSectionThreads,
     toggleProjectFolder,
     toggleProjectFolderShowAll,
@@ -1478,8 +1504,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : scopedProjectGroups
       : null,
     keepEmptyFolders: (group) =>
-      (scopedProjectGroups.length > 0 || (group.pinned && !group.archived)) &&
-      !sectionIndex.linksEveryProject(group.memberProjectRefs),
+      !group.archived && (!group.isScratch || scopedProjectGroups.length > 0 || group.pinned),
   });
 
   const [unsortedExpanded, setUnsortedExpanded] = useLocalStorage(
@@ -1489,13 +1514,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   const showUnsorted = sectionIndex.sections.length > 0;
   const unsortedCollapsed = showUnsorted && !unsortedExpanded;
+  const unsortedThreads = looseThreads.filter((thread) => !thread.group);
   const setThreadGroups = useSetThreadGroups();
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
     useSidebarOutlines({
       sections: [
         ["pinned", pinnedThreads],
-        // A collapsed Unsorted lists only the open thread, so it shows no group around it.
-        ["active", projectFolders === null && !unsortedCollapsed ? activeThreads : []],
+        ["active", looseThreads],
         ["working", workingShelfExpanded ? visibleWorkingThreads : []],
         ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
         ["settled", settledShelfExpanded ? renderedSettledThreads : []],
@@ -2525,14 +2550,24 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const pinnedRows = rowsOf(pinnedThreads, "pinned");
     items.push(...pinnedRows);
     items.push({ kind: "marker", marker: "pinned-divider" });
-    const activeRows = rowsOf(
-      unsortedCollapsed
-        ? activeThreads.filter((thread) => threadShellKey(thread) === routeRowThreadKey)
-        : activeThreads,
-      "active",
-    );
     items.push({ kind: "marker", marker: "active-placeholder" });
-    items.push(...activeRows);
+    if (showUnsorted) {
+      items.push(
+        ...rowsOf(
+          looseThreads.filter((thread) => thread.group),
+          "active",
+        ),
+      );
+      items.push({ kind: "marker", marker: "unsorted-header" });
+      items.push(
+        ...rowsOf(
+          unsortedCollapsed ? routeThreadOnly(unsortedThreads, routeRowThreadKey) : unsortedThreads,
+          "active",
+        ),
+      );
+    } else {
+      items.push(...rowsOf(looseThreads, "active"));
+    }
     if (workingThreads.length > 0) {
       items.push({ kind: "marker", marker: "working-header" });
       items.push(...rowsOf(visibleWorkingThreads, "working"));
@@ -2576,11 +2611,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (
       dragState !== null &&
       !customSections.renderedThreadKeys.has(dragState.activeKey) &&
+      !projectFolders?.some((folder) =>
+        folder.threads.some((thread) => threadShellKey(thread) === dragState.activeKey),
+      ) &&
       !sidebarListItems.some((item) => item.kind !== "marker" && item.key === dragState.activeKey)
     ) {
       cancelThreadDrag();
     }
-  }, [cancelThreadDrag, customSections.renderedThreadKeys, dragState, sidebarListItems]);
+  }, [
+    cancelThreadDrag,
+    customSections.renderedThreadKeys,
+    dragState,
+    projectFolders,
+    sidebarListItems,
+  ]);
   // Only order, section, or draft changes need layout reads and motion.
   const listMotionLayoutKey = [
     sidebarListItemsKey,
@@ -4209,9 +4253,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           <SidebarThreadGroup
                             key={outline.id}
                             outline={outline}
-                            navigationParent={
-                              showUnsorted && item.section === "active" ? UNSORTED_ROW : undefined
-                            }
                             tint={groupTintEnabled ? groupIconColor(outline.group.icon) : undefined}
                             canEdit={canOperateThreads(outline.members)}
                             canSettle={canOperateThreads(outline.members, true)}
@@ -4290,15 +4331,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         continue;
                       }
                       if (item.kind === "thread") {
-                        // Folders draw active rows in their own place below.
-                        const inUnsorted = showUnsorted && item.section === "active";
-                        if (
-                          projectFolders !== null &&
-                          item.section === "active" &&
-                          !unsortedCollapsed
-                        ) {
-                          continue;
-                        }
+                        const inUnsorted = showUnsorted && item.section === "active" && !item.group;
                         if (!item.hidden)
                           items.push(
                             renderThreadRow(
@@ -4319,42 +4352,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             dragState?.targetCustomSectionId ?? null,
                           ),
                         );
-                        if (showUnsorted) {
-                          const isDropTarget =
-                            dragState?.targetCustomSectionId === UNSORTED_SECTION_DROP_TARGET;
-                          items.push(
-                            <li
-                              key={UNSORTED_ROW}
-                              data-thread-selection-safe
-                              data-sidebar-section-drop={UNSORTED_SECTION_DROP_TARGET}
-                              className="mx-0.5 mt-2 list-none"
-                            >
-                              <CollapsibleSectionHeader
-                                data-sidebar-row={UNSORTED_ROW}
-                                expanded={unsortedExpanded}
-                                onClick={() => setUnsortedExpanded((value) => !value)}
-                                tone={isDropTarget ? "accent" : "emphasized"}
-                                accessory={
-                                  <span className="font-normal tabular-nums">
-                                    {activeThreads.length +
-                                      customSections.unassignedDraftIds.length}
-                                  </span>
-                                }
-                              >
-                                {gt({
-                                  context: "sidebar section for threads without a custom section",
-                                })`Unsorted`}
-                              </CollapsibleSectionHeader>
-                            </li>,
-                            draftBlock,
-                          );
-                        }
                       }
-                      if (
-                        projectFolders !== null &&
-                        !unsortedCollapsed &&
-                        item.marker === "active-placeholder"
-                      ) {
+                      if (item.marker === "unsorted-header") {
+                        const isDropTarget =
+                          dragState?.targetCustomSectionId === UNSORTED_SECTION_DROP_TARGET;
+                        items.push(
+                          <li
+                            key={UNSORTED_ROW}
+                            data-thread-selection-safe
+                            data-sidebar-section-drop={UNSORTED_SECTION_DROP_TARGET}
+                            className="mx-0.5 mt-2 list-none"
+                          >
+                            <CollapsibleSectionHeader
+                              data-sidebar-row={UNSORTED_ROW}
+                              expanded={unsortedExpanded}
+                              onClick={() => setUnsortedExpanded((value) => !value)}
+                              tone={isDropTarget ? "accent" : "emphasized"}
+                              accessory={
+                                <span className="font-normal tabular-nums">
+                                  {unsortedThreads.length +
+                                    customSections.unassignedDraftIds.length}
+                                </span>
+                              }
+                            >
+                              {gt({
+                                context: "sidebar section for threads without a custom section",
+                              })`Unsorted`}
+                            </CollapsibleSectionHeader>
+                          </li>,
+                          draftBlock,
+                        );
+                        continue;
+                      }
+                      if (projectFolders !== null && item.marker === "active-placeholder") {
                         for (const folder of projectFolders) {
                           const folderRow = sidebarFolderRowId(folder.group.projectKey);
                           const showMore = !folder.collapsed && folder.hiddenThreads.length > 0;
@@ -4362,7 +4392,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarProjectFolderHeader
                               key={`project-folder:${folder.group.projectKey}`}
                               group={folder.group}
-                              navigationParent={showUnsorted ? UNSORTED_ROW : undefined}
                               collapsed={folder.collapsed}
                               hiddenThreads={folder.hiddenThreads}
                               onDragProject={manualProjectOrder ? setDraggedProjectKey : undefined}

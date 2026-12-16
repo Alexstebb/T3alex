@@ -148,7 +148,7 @@ describe("resolveSidebarSectionLamp", () => {
     });
   });
 
-  it("agrees with upstream's closed-folder dot on which kind of state wins", () => {
+  it("agrees with project folders on attention and failure while prioritizing unread results", () => {
     const coarse = {
       approval: "attention",
       input: "attention",
@@ -163,7 +163,16 @@ describe("resolveSidebarSectionLamp", () => {
       for (const second of names) {
         const threads = [thread("x", first), thread("y", second)];
         const tone = resolveSidebarSectionLamp(threads)?.tone;
-        expect(tone === undefined ? null : coarse[tone]).toBe(resolveSidebarFolderDot(threads));
+        const dot = resolveSidebarFolderDot(threads);
+        if (dot === "working") {
+          // Upstream also lights waiting rows and puts work above unread results.
+          const pair = [first, second];
+          expect(tone).toBe(
+            pair.includes("done") ? "done" : pair.includes("working") ? "working" : undefined,
+          );
+        } else {
+          expect(tone === undefined ? null : coarse[tone]).toBe(dot);
+        }
       }
     }
   });

@@ -170,6 +170,7 @@ export function indexSidebarSections(
   const manual = new Map(
     sections.flatMap((section) => section.threadKeys.map((key) => [key, section.id] as const)),
   );
+  const byId = new Map(sections.map((section) => [section.id, section]));
   const linked = new Map(
     sections.flatMap((section) =>
       section.projectKey === undefined
@@ -191,11 +192,22 @@ export function indexSidebarSections(
     linksEveryProject(projectRefs: readonly ScopedProjectRef[]) {
       return projectRefs.every((ref) => linked.has(scopedProjectKey(ref)));
     },
-    forThread(environmentId: EnvironmentId, threadId: ThreadId, projectId: ProjectId) {
-      if (manual.size === 0 && linked.size === 0) return null;
+    forThread(
+      environmentId: EnvironmentId,
+      threadId: ThreadId,
+      projectId: ProjectId,
+      groupId?: string,
+    ) {
+      if (sections.length === 0) return null;
       const key = scopedThreadKey(scopeThreadRef(environmentId, threadId));
       const assigned = manual.get(key);
       if (assigned !== undefined) return assigned;
+      // Agents can target a permanent section by reusing its UUID as the native
+      // group id. Other groups keep their native heading, even in linked projects.
+      if (groupId !== undefined) {
+        const section = byId.get(groupId);
+        return section && !section.excludedThreadKeys?.includes(key) ? section.id : null;
+      }
       const match = linked.get(scopedProjectKey(scopeProjectRef(environmentId, projectId)));
       return match && !match.excluded.has(key) ? match.id : null;
     },
@@ -453,7 +465,12 @@ export function splitCustomSidebarSections(
     for (const thread of threads) {
       const key = threadShellKey(thread);
       sectionByThreadKey.set(key, status);
-      const sectionId = sectionIndex.forThread(thread.environmentId, thread.id, thread.projectId);
+      const sectionId = sectionIndex.forThread(
+        thread.environmentId,
+        thread.id,
+        thread.projectId,
+        thread.group?.id,
+      );
       if (sectionId !== null) {
         sectionIdByThread.set(key, sectionId);
         const group = sectionThreads.get(sectionId);

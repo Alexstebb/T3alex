@@ -185,13 +185,20 @@ function ScheduledThreadPanel({
   const latestOnScreen = runs[0]?.threadId === threadRef.threadId;
   const lastRunAt = row?.task.lastRunAt ?? null;
   const lastRunStatus = row?.task.lastRunStatus ?? "never";
+  const lastRunQueued = row?.task.lastRunQueued;
+  const lastRunInProgress = row?.task.lastRunInProgress;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- persists in client settings that the latest run's chat, and so its result, is on screen
   useEffect(() => {
     if (taskKey === null || !latestOnScreen) return;
     const current = getClientSettings().scheduledTaskOrganization;
-    const next = markScheduledTaskSeen(current, taskKey, { lastRunAt, lastRunStatus }, Date.now());
+    const next = markScheduledTaskSeen(
+      current,
+      taskKey,
+      { lastRunAt, lastRunStatus, lastRunQueued, lastRunInProgress },
+      Date.now(),
+    );
     if (next !== current) void persistClientSettingsPatch({ scheduledTaskOrganization: next });
-  }, [taskKey, latestOnScreen, lastRunAt, lastRunStatus]);
+  }, [taskKey, latestOnScreen, lastRunAt, lastRunStatus, lastRunQueued, lastRunInProgress]);
 
   if (row === undefined) return null;
 

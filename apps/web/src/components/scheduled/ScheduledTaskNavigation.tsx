@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 
+import { reportedScheduledRunStatus } from "@t3tools/contracts";
 import type {
   ClientSettings,
   EnvironmentId,
@@ -601,7 +602,7 @@ function ScheduledTaskNavigationItem(props: {
   const actions = useScheduledTaskActions(environmentId);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const status = task.lastRunStatus;
+  const status = reportedScheduledRunStatus(task);
   const failed = status === "failed";
   const completedOnce = scheduledTaskState(task) === "completed";
   return (
@@ -630,7 +631,7 @@ function ScheduledTaskNavigationItem(props: {
         >
           {props.chatTone !== null && props.chatTone !== "working" ? (
             <SectionLampToneIcon tone={props.chatTone} className="size-3" />
-          ) : status === "running" || props.chatTone === "working" ? (
+          ) : status === "queued" || status === "running" || props.chatTone === "working" ? (
             <span className="size-2 rounded-full border border-info" />
           ) : props.unread ? (
             <span

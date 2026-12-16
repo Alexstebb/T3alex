@@ -1,7 +1,7 @@
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { msg } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { formatShortTimestamp, parseTimestampDate } from "../../timestampFormat";
 
 function dayIndex(date: Date) {
@@ -14,7 +14,7 @@ export function formatScheduledRunTime(
   nowMs: number,
   timestampFormat: TimestampFormat,
   locale: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver,
 ): string {
   const date = parseTimestampDate(isoDate);
   if (!date) return "";

@@ -50,6 +50,7 @@ const thread = threadWithHistory("scheduled-run", 1);
 const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
 const task: ScheduledTask = {
   id: ScheduledTaskId.make("morning-desk"),
+  sendMode: "queue",
   title: "Morning desk (08:50, weekdays)",
   prompt: "Collect the results",
   enabled: true,

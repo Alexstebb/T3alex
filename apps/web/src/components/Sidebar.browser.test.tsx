@@ -794,6 +794,68 @@ describe("sidebar thread click", () => {
 });
 
 describe("custom sidebar sections", () => {
+  it("keeps empty projects, native groups and permanent sections above Unsorted without duplicate headings", async () => {
+    using stack = new DisposableStack();
+    const previous = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previous));
+    const shared = project("shared");
+    const empty = project("new-project");
+    const scratch = { ...project("scratch"), isScratch: true as const };
+    vi.mocked(useProjects).mockReturnValue([shared, empty, scratch]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      threadShell(shared.id, 0),
+      { ...threadShell(shared.id, 1), group: { id: "clients", name: "Clients" } },
+      { ...threadShell(shared.id, 2), group: { id: "independent", name: "Review" } },
+      threadShell(scratch.id, 3),
+    ]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: null,
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      boringSidebarEnabled: true,
+      sidebarCustomSections: [
+        { id: "work", name: "Work", collapsed: false, threadKeys: [], projectKey: "local:shared" },
+        {
+          id: "clients",
+          name: "Clients",
+          collapsed: false,
+          threadKeys: [],
+          chatProjectKey: "local:shared",
+        },
+      ],
+    });
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    await expect
+      .element(screen.getByTestId("sidebar-project-folder").filter({ hasText: "new-project" }))
+      .toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: /^Unsorted\s*1$/ }))
+      .toBeInTheDocument();
+    await expect.element(screen.getByText("Review", { exact: true })).toBeInTheDocument();
+    expect(screen.container.querySelectorAll("[data-project-folder]")).toHaveLength(1);
+    expect(screen.container.querySelectorAll('[data-sidebar-row^="group:active:"]')).toHaveLength(
+      1,
+    );
+    expect(
+      screen.container.querySelector('[data-sidebar-parent="custom-section:clients"]')?.textContent,
+    ).toContain("Thread 1");
+    expect(
+      screen.container.querySelector('[data-sidebar-parent="custom-section:work"]')?.textContent,
+    ).toContain("Thread 0");
+  });
+
   it.each([false, true])(
     "groups threads across projects and persists sections (project folders: %s)",
     async (boringSidebarEnabled) => {
@@ -843,9 +905,15 @@ describe("custom sidebar sections", () => {
         await page.getByRole("textbox", { name: "Section name" }).fill("Active customers");
         await userEvent.click(page.getByRole("button", { name: "Create section" }));
         await expect.element(section).toHaveAttribute("aria-expanded", "true");
-        const unsorted = screen.getByRole("button", { name: /^Unsorted\s*2$/ });
+        const unsorted = screen.getByRole("button", {
+          name: boringSidebarEnabled ? /^Unsorted\s*0$/ : /^Unsorted\s*2$/,
+        });
         await expect.element(unsorted).toHaveAttribute("aria-expanded", "false");
-        await expect.element(screen.getByText("Thread 0").first()).not.toBeInTheDocument();
+        if (boringSidebarEnabled) {
+          await expect.element(screen.getByText("Thread 0").first()).toBeVisible();
+        } else {
+          await expect.element(screen.getByText("Thread 0").first()).not.toBeInTheDocument();
+        }
         await userEvent.click(unsorted);
 
         const rows = ["Thread 0", "Thread 1"].map((title) => screen.getByText(title).first());

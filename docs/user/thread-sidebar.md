@@ -76,6 +76,10 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web, deskt
 
 On web and desktop, set **Settings → General → Project order** to **Manual**, then drag a project heading onto another heading to move the folder and its threads. Pinned projects stay above unpinned projects.
 
+In T3 Code Alex on desktop and web, open projects stay visible even when empty. Use the
+**+** on a project to start a chat there. A linked section takes the place of its project
+folder. Native thread groups stay together across projects, above **Unsorted**.
+
 ### Group threads into custom sections
 
 On web and desktop, choose **New section** beside the thread search. Drag a thread onto the
@@ -94,10 +98,12 @@ no longer lights the section. Use the section's menu to rename, reorder, or remo
 An open section lists chats that need you first (after pinned chats), then the rest with the
 most recent activity on top. It shows ten chats; **Show more** reveals the rest and **Show less** folds them
 again. The open chat and chats that need you always stay visible.
-With custom sections, **Unsorted** collects active chats and drafts without a section. It starts
+With custom sections, **Unsorted** collects loose active chats and unassigned drafts. It starts
 collapsed and keeps the open chat visible. Drag a chat onto **Unsorted** or choose **Remove from
 section** in its menu to take it out of a custom section. Removing a section returns its threads
-to their usual places.
+to their usual places. An agent can use a permanent section's UUID as the id of a native
+thread group. Those chats appear in that section. Manual placement takes priority over
+group membership, which takes priority over the project folder.
 
 Choose **Link folder** from a section's menu to use an existing folder as its project. The
 project's chats appear in the section unless you move them elsewhere. Click the **+** beside

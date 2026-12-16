@@ -1,7 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
-import { useAcknowledgeThreadWoke } from "../../hooks/useThreadActions";
+import { useMarkThreadVisited } from "../../hooks/useThreadActions";
 
 /** The visit time that covers everything the thread has shown so far, even with a slow clock. */
 function readVisitTime(
@@ -21,7 +21,7 @@ function readVisitTime(
  * server, the local visit time). Questions and approvals stay; they are not results.
  */
 export function useMarkThreadsRead() {
-  const visit = useAcknowledgeThreadWoke();
+  const visit = useMarkThreadVisited();
   return (threads: readonly EnvironmentThreadShell[]) => {
     const now = Date.now();
     for (const thread of threads) {

@@ -9,8 +9,8 @@ import { limitRecoveryScheduleState } from "../chat/UsageLimitRecoveryBanner";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 
 /**
- * Most urgent first. Upstream's closed-folder dot ranks attention, failed, unread, working;
- * the lamp splits attention into the row states that make it up, in the rows' own order.
+ * Permanent sections prioritize unread results over background activity. The lamp
+ * splits attention into the row states that make it up, in the rows' own order.
  */
 export const SECTION_LAMP_TONES = [
   "approval",
@@ -82,6 +82,8 @@ export function resumeAtResetTarget(thread: Partial<LimitRecoveryThread>) {
 export function sectionLampToneOfThread(thread: SectionLampThread): SectionLampTone | null {
   const status = resolveThreadListRowStatus(thread);
   switch (status) {
+    case "action":
+      return "input";
     case "approval":
     case "input":
     case "request":

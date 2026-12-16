@@ -162,6 +162,8 @@ describe("unread scheduled results", () => {
 
   it("ignores tasks without a finished run", () => {
     for (const task of [
+      { ...second, lastRunQueued: true },
+      { ...second, lastRunInProgress: true },
       { lastRunAt: null, lastRunStatus: "never" },
       { lastRunAt: second.lastRunAt, lastRunStatus: "running" },
     ] as const) {

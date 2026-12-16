@@ -1,6 +1,7 @@
 import {
   DEFAULT_COLLAPSED_SCHEDULED_TASK_GROUPS,
   isCompletedOneTimeScheduledTask,
+  reportedScheduledRunStatus,
   type EnvironmentId,
   type ScheduledTask,
   type ScheduledTaskGroupId,
@@ -111,10 +112,14 @@ export function removeScheduledTaskSection(
     : { ...organization, sections };
 }
 
-type ScheduledTaskResult = Pick<ScheduledTask, "lastRunAt" | "lastRunStatus">;
+type ScheduledTaskResult = Pick<
+  ScheduledTask,
+  "lastRunAt" | "lastRunStatus" | "lastRunQueued" | "lastRunInProgress"
+>;
 
 export function hasFinishedScheduledRun(task: ScheduledTaskResult): boolean {
-  return task.lastRunStatus === "succeeded" || task.lastRunStatus === "failed";
+  const status = reportedScheduledRunStatus(task);
+  return status === "succeeded" || status === "failed";
 }
 
 /** A finished run the user has not seen yet; a task never seen counts as unread once. */
@@ -164,7 +169,8 @@ function taskOwnLampTone(
   if (isScheduledTaskUnread(organization, taskKey, task)) {
     return task.lastRunStatus === "failed" ? "failed" : "done";
   }
-  return task.lastRunStatus === "running" ? "working" : null;
+  const status = reportedScheduledRunStatus(task);
+  return status === "running" || status === "queued" ? "working" : null;
 }
 
 /** The more urgent of two lamp states, in the lamp's order. */

@@ -41,6 +41,7 @@ import { SidebarProvider } from "../ui/sidebar";
 const environmentId = EnvironmentId.make("local");
 const task: ScheduledTask = {
   id: ScheduledTaskId.make("daily-brief"),
+  sendMode: "queue",
   title: "Daily briefing",
   prompt: "Collect the results",
   enabled: false,

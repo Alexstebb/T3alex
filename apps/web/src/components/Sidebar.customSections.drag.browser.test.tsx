@@ -28,10 +28,6 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
 function mountAppStyles() {
   const style = document.createElement("style");
   style.textContent = appCss;
@@ -84,14 +80,17 @@ it.each([false, true])(
     const ungrouped = page
       .getByTestId(boringSidebarEnabled ? "sidebar-row-folder" : "sidebar-row-card")
       .filter({ hasText: moving.title });
-    await expect
-      .element(page.getByRole("button", { name: /^Unsorted\s*2$/ }))
-      .toHaveAttribute("aria-expanded", "false");
-    await expect.element(ungrouped).not.toBeInTheDocument();
-    await expect
-      .element(page.getByTestId("sidebar-row-card").filter({ hasText: first.title }))
-      .toHaveAttribute("data-sidebar-parent", "shelf:unsorted");
-    // Initial hydration can shift rows under the pointer and temporarily reject the press.
+    await expect.element(unsorted).toHaveAttribute("aria-expanded", "false");
+    if (boringSidebarEnabled) {
+      await expect.element(ungrouped).toBeVisible();
+      await expect.element(unsorted).toHaveTextContent("Unsorted0");
+    } else {
+      await expect.element(ungrouped).not.toBeInTheDocument();
+      await expect.element(unsorted).toHaveTextContent("Unsorted2");
+      await expect
+        .element(page.getByTestId("sidebar-row-card").filter({ hasText: first.title }))
+        .toHaveAttribute("data-sidebar-parent", "shelf:unsorted");
+    }
     clockOffset += 550;
     await userEvent.click(unsorted);
     await expect.element(unsorted).toHaveAttribute("aria-expanded", "true");
@@ -114,7 +113,13 @@ it.each([false, true])(
 
     await userEvent.click(unsorted);
     await userEvent.dragAndDrop(moved, unsorted);
-    await expect.element(moved).not.toBeInTheDocument();
+    if (boringSidebarEnabled) {
+      await vi.waitFor(() =>
+        expect(ungrouped.element().getAttribute("data-sidebar-parent")).toMatch(/^folder:/),
+      );
+    } else {
+      await expect.element(moved).not.toBeInTheDocument();
+    }
     await expect.element(unsorted).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(unsorted);
     await expect.element(ungrouped).toBeVisible();

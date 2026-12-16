@@ -65,7 +65,13 @@ export function ScheduledRunList(props: {
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <time dateTime={run.requestedAt} className="truncate">
-                  {formatScheduledRunTime(run.requestedAt, nowMs, timestampFormat, locale)}
+                  {formatScheduledRunTime(
+                    run.requestedAt,
+                    nowMs,
+                    timestampFormat,
+                    locale,
+                    messages,
+                  )}
                 </time>
                 <span
                   className={cn(

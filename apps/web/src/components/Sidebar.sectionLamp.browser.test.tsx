@@ -21,7 +21,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../test/render";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
-import { useAcknowledgeThreadWoke } from "../hooks/useThreadActions";
+import { useMarkThreadVisited } from "../hooks/useThreadActions";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import * as environmentHooks from "../state/environments";
@@ -200,7 +200,7 @@ async function renderSidebar(fixture: SidebarFixture = {}) {
     new Map(runKeys.map((key) => [key, JSON.stringify([local, "morning"])])),
   );
   vi.mocked(useScheduledListedRunThreadKeys).mockReturnValue(new Set(runKeys));
-  vi.mocked(useAcknowledgeThreadWoke).mockReturnValue(visit);
+  vi.mocked(useMarkThreadVisited).mockReturnValue(visit);
   vi.mocked(useScheduledWorkspaceTasks).mockReturnValue({
     rows: [
       { environmentId: local, timeZone: "Europe/Oslo", task: scheduledTask("morning", {}) },

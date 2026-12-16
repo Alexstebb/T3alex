@@ -235,6 +235,7 @@ const SIDEBAR_MARKER_PREFIX = "sidebar-marker-";
 export type SidebarListMarker =
   | "pinned-header"
   | "active-placeholder"
+  | "unsorted-header"
   | "settled-placeholder"
   | "pinned-divider"
   | "working-header"

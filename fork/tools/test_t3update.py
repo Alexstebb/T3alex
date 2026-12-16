@@ -17,6 +17,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scrubbed_env import scrubbed_environment  # noqa: E402
+import apply_pending_settings  # noqa: E402
 import t3core  # noqa: E402
 import t3launch  # noqa: E402
 import t3platform  # noqa: E402
@@ -31,6 +32,38 @@ class TempDir(unittest.TestCase):
 
     def tearDown(self):
         self._tmp.cleanup()
+
+
+class PendingSidebar(TempDir):
+    def test_enable_once_after_upgrade_and_keep_manual_sections(self):
+        data, pending, rollback = self.tmp / "userdata", self.tmp / "pending", self.tmp / "rollback"
+        data.mkdir()
+        pending.mkdir()
+        client = data / "client-settings.json"
+        server = data / "settings.json"
+        section = {"id": "movie", "name": "Film", "chatProjectKey": "local:film", "threadKeys": ["manual"]}
+        client.write_text(json.dumps({"sidebarCustomSections": [section]}))
+        server.write_text('{"other":42}')
+        spec = pending / "sidebar.json"
+        spec.write_text(json.dumps({"projectSidebar": True, "sections": [
+            {"name": "Film", "linkChatProjectKey": "local:film"}]}))
+        apply = apply_pending_settings.apply_pending
+        build = Path(__file__).resolve().parents[2]
+        apply(self.tmp, pending, rollback, self.tmp / "old")
+        self.assertTrue(spec.exists())
+        self.assertEqual(json.loads(server.read_text()), {"other": 42})
+        apply(self.tmp, pending, rollback, build)
+        self.assertEqual(json.loads(server.read_text()), {"other": 42, "threadGroupsEnabled": True})
+        new = json.loads(client.read_text())
+        self.assertTrue(new["boringSidebarEnabled"])
+        self.assertEqual(new["sidebarProjectGroupingMode"], "separate")
+        self.assertEqual(new["sidebarCustomSections"], [
+            {"id": "movie", "name": "Film", "threadKeys": ["manual"], "projectKey": "local:film"}])
+        self.assertEqual(len(list(rollback.glob("*.json"))), 2)
+        self.assertFalse(spec.exists())
+        server.write_text('{"threadGroupsEnabled":false}')
+        apply(self.tmp, pending, rollback, build)
+        self.assertFalse(json.loads(server.read_text())["threadGroupsEnabled"])
 
 
 class ConfigDefaults(TempDir):
