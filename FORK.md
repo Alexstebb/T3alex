@@ -45,6 +45,17 @@ titlebar controls another way, the toggles land on the panel again; `ScheduledTh
 
 User-facing docs for the sidebar features are in `docs/user/thread-sidebar.md` and `docs/user/project-settings.md`.
 
+### Clean Cat 🐱
+
+[Clean Cat](fork/themes/clean-cat.json) puts an animated cat above the message box. The cat changes
+with the provider, peeks when a chat needs you, looks worried when usage runs low and celebrates
+when a long run finishes. The file includes both palettes and all the artwork.
+
+To use it on another computer, download the raw JSON file and import it under **Settings → Appearance**
+on desktop or web. For a shared [environment theme](docs/user/appearance.md#environment-themes),
+copy the file to `~/.t3-alex/userdata/themes/clean-cat.json` on the server and select **Clean Cat**
+under **Settings → Appearance**. Back up any local edits before replacing an existing file.
+
 ### The branded build
 
 `T3CODE_FORK_BRAND=alex` at build time changes only the packaged desktop app:
