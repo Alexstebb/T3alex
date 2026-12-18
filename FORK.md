@@ -48,8 +48,10 @@ User-facing docs for the sidebar features are in `docs/user/thread-sidebar.md` a
 ### Clean Cat 🐱
 
 [Clean Cat](fork/themes/clean-cat.json) puts an animated cat above the message box. The cat changes
-with the provider, peeks when a chat needs you, looks worried when usage runs low and celebrates
-when a long run finishes. The file includes both palettes and all the artwork.
+with the provider and shows a speech bubble: the number of chats waiting for you (1–9, then 9+), an
+amber "!" when usage runs low, and a green check with a short hop when a long run finishes. It sleeps
+only when everything is quiet and wakes when a chat works elsewhere. The file includes both palettes
+and all the artwork.
 
 To use it on another computer, download the raw JSON file and import it under **Settings → Appearance**
 on desktop or web. For a shared [environment theme](docs/user/appearance.md#environment-themes),
