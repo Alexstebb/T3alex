@@ -270,8 +270,8 @@ function useMarkThreadUnread() {
   return (target: ScopedThreadRef) => {
     const thread = readThreadShell(target);
     if (
-      readEnvironmentServerConfigLoaded(target.environmentId) &&
-      (thread === null || thread.lastVisitedAt !== undefined)
+      (thread !== null && thread.lastVisitedAt !== undefined) ||
+      (thread === null && readEnvironmentServerConfigLoaded(target.environmentId))
     ) {
       void markThreadUnreadMutation({
         environmentId: target.environmentId,
@@ -287,10 +287,9 @@ export function useMarkThreadVisited() {
   const visitThreadMutation = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const markThreadVisited = useUiStateStore((state) => state.markThreadVisited);
   return (target: ScopedThreadRef, visitedAt: string) => {
-    if (
-      readEnvironmentServerConfigLoaded(target.environmentId) &&
-      readThreadShell(target)?.lastVisitedAt !== undefined
-    ) {
+    // Fork: a cached shell with a watermark is enough. While its environment is offline the
+    // visit is stored on this device, shown at once, and sent when it is back.
+    if (readThreadShell(target)?.lastVisitedAt !== undefined) {
       void visitThreadMutation({
         environmentId: target.environmentId,
         input: { threadId: target.threadId, visitedAt },

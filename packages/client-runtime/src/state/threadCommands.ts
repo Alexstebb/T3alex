@@ -92,6 +92,20 @@ export type LoadEarlierThreadHistoryInput = {
   readonly runId?: RunId | null;
 };
 
+/** Fork: a queued visit shows as read at once; one older than the server's watermark is a no-op. */
+function applyVisit(
+  thread: OrchestrationV2ThreadShell,
+  visitedAt: string,
+): OrchestrationV2ThreadShell {
+  const visitedAtMs = Date.parse(visitedAt);
+  if (Number.isNaN(visitedAtMs)) return thread;
+  const current = thread.lastVisitedAt;
+  // A server without visit tracking has no watermark to move.
+  if (current === undefined) return thread;
+  if (current !== null && DateTime.toEpochMillis(current) >= visitedAtMs) return thread;
+  return { ...thread, lastVisitedAt: DateTime.makeUnsafe(visitedAtMs) };
+}
+
 function applySettle(
   thread: OrchestrationV2ThreadShell,
   now: DateTime.Utc,
@@ -611,14 +625,21 @@ export function createThreadEnvironmentAtoms<R, E>(
     apply: (thread, action, queuedAt) =>
       action.type === "settle"
         ? applySettle(thread, queuedAt, false)
-        : applySnooze(thread, action.snoozedUntil, queuedAt, false),
+        : action.type === "visit"
+          ? applyVisit(thread, action.visitedAt)
+          : applySnooze(thread, action.snoozedUntil, queuedAt, false),
     send: (registry, { environmentId, threadId, commandId, action }) =>
       action.type === "settle"
         ? settle.run(registry, { environmentId, input: { threadId, commandId } })
-        : snooze.run(registry, {
-            environmentId,
-            input: { threadId, commandId, snoozedUntil: action.snoozedUntil },
-          }),
+        : action.type === "visit"
+          ? commands.visit.run(registry, {
+              environmentId,
+              input: { threadId, commandId, visitedAt: action.visitedAt },
+            })
+          : snooze.run(registry, {
+              environmentId,
+              input: { threadId, commandId, snoozedUntil: action.snoozedUntil },
+            }),
     readFamily: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:commands:thread:read-family",
       tag: ORCHESTRATION_V2_WS_METHODS.getThreadFamily,
@@ -701,6 +722,14 @@ export function createThreadEnvironmentAtoms<R, E>(
       })),
       (thread, input, now, accepted) => applySnooze(thread, input.snoozedUntil, now, accepted),
     ),
+    // Fork: mark as read works offline too; it is sent when the environment is back.
+    visit: triage.queueWhenOffline(
+      commands.visit,
+      (input) => ({ type: "visit" as const, visitedAt: input.visitedAt }),
+      (sequence) => ({ sequence }),
+    ),
+    // Offline, mark unread drops a queued visit instead.
+    markUnread: triage.cancelQueued(commands.markUnread, "visit"),
     unsnooze: triage.cancelQueued(
       optimistic.wrap(commands.unsnooze, (thread) => ({
         ...thread,

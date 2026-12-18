@@ -13,6 +13,8 @@ export const PendingThreadTriage = Schema.Struct({
   action: Schema.Union([
     Schema.Struct({ type: Schema.Literal("settle") }),
     Schema.Struct({ type: Schema.Literal("snooze"), snoozedUntil: Schema.String }),
+    // Fork: "mark as read" for an environment that is not connected.
+    Schema.Struct({ type: Schema.Literal("visit"), visitedAt: Schema.String }),
   ]),
   queuedAt: Schema.DateTimeUtcFromString,
   /** The thread as the user saw it; if it shows otherwise on reconnect, the change is dropped. */
@@ -35,7 +37,7 @@ export class ThreadTriageOutboxStorageError extends Schema.TaggedError<ThreadTri
 }
 
 /**
- * Settle and snooze taken while an environment is offline, kept apart from the environment
+ * Settle, snooze and visits (mark as read) taken while an environment is offline, kept apart from the environment
  * cache so clearing the cache does not drop them. Removing the environment does.
  */
 export interface ThreadTriageOutboxStoreShape {

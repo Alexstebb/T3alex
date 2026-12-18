@@ -641,3 +641,94 @@ describe("settle and snooze while the environment is offline", () => {
     }),
   );
 });
+
+// fork: mark as read while the thread's machine is offline
+describe("visits while the environment is offline", () => {
+  type Harness = Effect.Success<ReturnType<typeof makeHarness>>;
+  const VISITED_AT = "2030-01-01T00:00:00.000Z";
+  const visit = {
+    environmentId: ENVIRONMENT_ID,
+    input: { threadId: THREAD_ID, visitedAt: VISITED_AT },
+  };
+  const target = { environmentId: ENVIRONMENT_ID, input: { threadId: THREAD_ID } };
+  const queued = (h: Harness) => h.store.update((stored) => stored);
+  const nothingPending = (h: Harness) =>
+    waitFor(h.registry, h.pendingSyncAtom, (threads) => threads.size === 0);
+  const withWatermark = (h: Harness) =>
+    h.registry.set(h.snapshotAtom(ENVIRONMENT_ID), {
+      ...SNAPSHOT,
+      threads: [{ ...SNAPSHOT.threads[0]!, lastVisitedAt: null }],
+    });
+
+  it.effect("shows a visit at once and sends it once the shell is live", () =>
+    Effect.gen(function* () {
+      const h = yield* makeHarness({ connected: false });
+      withWatermark(h);
+      expect(Exit.isSuccess(yield* Effect.exit(h.commands.visit.run(h.registry, visit)))).toBe(
+        true,
+      );
+      const shown = h.registry.get(h.visibleAtom)?.threads[0]?.lastVisitedAt;
+      expect(shown == null ? null : DateTime.formatIso(shown)).toBe(VISITED_AT);
+      const entries = yield* queued(h);
+      expect(entries).toHaveLength(1);
+
+      yield* h.reconnect();
+      const request = yield* Queue.take(h.requests);
+      expect(request.command).toMatchObject({
+        type: "thread.visit",
+        threadId: THREAD_ID,
+        visitedAt: VISITED_AT,
+        commandId: entries[0]!.commandId,
+      });
+      yield* Deferred.succeed(request.reply, { sequence: 2 });
+      yield* nothingPending(h);
+      expect(yield* queued(h)).toEqual([]);
+    }),
+  );
+
+  it.effect("keeps a queued visit next to a queued settle and sends both", () =>
+    Effect.gen(function* () {
+      const h = yield* makeHarness({ connected: false });
+      withWatermark(h);
+      yield* Effect.exit(h.commands.settle.run(h.registry, target));
+      yield* Effect.exit(h.commands.visit.run(h.registry, visit));
+      expect(yield* queued(h)).toHaveLength(2);
+      expect(h.registry.get(h.visibleAtom)?.threads[0]).toMatchObject({
+        settledOverride: "settled",
+      });
+
+      yield* h.reconnect();
+      const types: Array<string> = [];
+      for (let index = 0; index < 2; index++) {
+        const request = yield* Queue.take(h.requests);
+        types.push(request.command.type);
+        yield* Deferred.succeed(request.reply, { sequence: 2 + index });
+      }
+      expect(types.toSorted()).toEqual(["thread.settle", "thread.visit"]);
+      yield* nothingPending(h);
+    }),
+  );
+
+  it.effect("mark unread drops a queued visit without contacting the server", () =>
+    Effect.gen(function* () {
+      const h = yield* makeHarness({ connected: false });
+      withWatermark(h);
+      yield* Effect.exit(h.commands.visit.run(h.registry, visit));
+      expect(yield* h.commands.markUnread.run(h.registry, target)).toMatchObject({
+        cancelledOnDevice: true,
+      });
+      expect(yield* queued(h)).toEqual([]);
+      expect(h.registry.get(h.visibleAtom)?.threads[0]?.lastVisitedAt).toBeNull();
+    }),
+  );
+
+  it.effect("does not queue a visit for a server without visit tracking", () =>
+    Effect.gen(function* () {
+      const h = yield* makeHarness({ connected: false });
+      expect(Exit.isFailure(yield* Effect.exit(h.commands.visit.run(h.registry, visit)))).toBe(
+        true,
+      );
+      expect(yield* queued(h)).toEqual([]);
+    }),
+  );
+});

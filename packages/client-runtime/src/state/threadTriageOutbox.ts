@@ -60,12 +60,33 @@ function seenState(thread: OrchestrationV2ThreadShell, withOrder = true) {
   ]);
 }
 
+/**
+ * Fork: what a queued visit is judged against. Triage decisions are left out, so a settle sent
+ * before it on reconnect does not drop it; new work on the thread does.
+ */
+function visitSeenState(thread: OrchestrationV2ThreadShell) {
+  return JSON.stringify([
+    thread.latestRunId,
+    thread.status,
+    thread.itemCount,
+    thread.pendingRuntimeRequest?.id ?? null,
+  ]);
+}
+
+type QueuedKind = "visit" | "triage";
+const kindOf = (type: PendingThreadTriage["action"]["type"]): QueuedKind =>
+  type === "visit" ? "visit" : "triage";
+
+const seenFor = (thread: OrchestrationV2ThreadShell, action: PendingThreadTriage["action"]) =>
+  action.type === "visit" ? visitSeenState(thread) : seenState(thread);
+
 const sameEntries = (a: PendingThreadTriages, b: PendingThreadTriages) =>
   a.length === b.length && a.every((entry, index) => entry.commandId === b[index]!.commandId);
 
 /**
- * Settle and snooze for an environment that is not connected: the change is stored on the
- * device, shown at once, and sent when the environment's shell is synchronized again.
+ * Settle, snooze and (fork) visits for an environment that is not connected: the change is
+ * stored on the device, shown at once, and sent when the environment's shell is synchronized
+ * again.
  */
 export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
   readonly runtime: Atom.AtomRuntime<SecureRandom.SecureRandom | R, E>;
@@ -113,10 +134,16 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
     registry: AtomRegistry.AtomRegistry,
     environmentId: EnvironmentId,
     threadId: ThreadId,
+    kind: QueuedKind,
   ) =>
     registry
       .get(entriesAtom)
-      .find((entry) => entry.environmentId === environmentId && entry.threadId === threadId);
+      .find(
+        (entry) =>
+          entry.environmentId === environmentId &&
+          entry.threadId === threadId &&
+          kindOf(entry.action.type) === kind,
+      );
   /** Never fails: a change that stays stored is judged again on the next synchronized shell. */
   const forget = (registry: AtomRegistry.AtomRegistry, commandId: CommandId | undefined) =>
     commandId === undefined
@@ -160,8 +187,10 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
       const thread = find(family?.value ?? shell());
       if (
         thread !== undefined &&
-        // A change stored before order keys were compared has none, so it matches without them.
-        (seenState(thread) === entry.seen || seenState(thread, false) === entry.seen) &&
+        (entry.action.type === "visit"
+          ? visitSeenState(thread) === entry.seen
+          : // A change stored before order keys were compared has none, so it matches without them.
+            seenState(thread) === entry.seen || seenState(thread, false) === entry.seen) &&
         input.apply(thread, entry.action, DateTime.nowUnsafe()) !== thread
       ) {
         const sent = yield* Effect.exit(input.send(registry, entry));
@@ -210,12 +239,23 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
       const snapshot = get(input.sourceSnapshotAtom(environmentId));
       const entries = get(environmentEntriesAtom(environmentId));
       if (snapshot === null || entries.length === 0) return snapshot;
-      const byThread = new Map(entries.map((entry) => [entry.threadId, entry]));
+      // A thread can have one triage change and one visit queued.
+      const byThread = new Map<ThreadId, PendingThreadTriage[]>();
+      for (const entry of entries) {
+        const queued = byThread.get(entry.threadId);
+        if (queued === undefined) byThread.set(entry.threadId, [entry]);
+        else queued.push(entry);
+      }
       return {
         ...snapshot,
         threads: snapshot.threads.map((thread) => {
-          const entry = byThread.get(thread.id);
-          return entry === undefined ? thread : input.apply(thread, entry.action, entry.queuedAt);
+          const queued = byThread.get(thread.id);
+          return queued === undefined
+            ? thread
+            : queued.reduce(
+                (current, entry) => input.apply(current, entry.action, entry.queuedAt),
+                thread,
+              );
         }),
       };
     }),
@@ -238,9 +278,12 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
     const random = yield* SecureRandom.SecureRandom;
     const commandId = CommandId.make(yield* random.uuidV4());
     const stored = yield* update(registry, (current) => {
+      // One triage change and one visit per thread.
       const sameThread = (entry: PendingThreadTriage) =>
-        entry.environmentId === environmentId && entry.threadId === thread.id;
-      // One change per thread. A snooze cannot replace a settle, which online it keeps.
+        entry.environmentId === environmentId &&
+        entry.threadId === thread.id &&
+        kindOf(entry.action.type) === kindOf(action.type);
+      // A snooze cannot replace a settle, which online it keeps.
       return action.type === "snooze" && current.find(sameThread)?.action.type === "settle"
         ? current
         : [
@@ -251,7 +294,7 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
               commandId,
               action,
               queuedAt,
-              seen: seenState(thread),
+              seen: seenFor(thread, action),
             },
           ];
     });
@@ -259,9 +302,11 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
   });
 
   /** Queues the action on the device when its environment is not connected. */
-  function queueWhenOffline<I extends { readonly threadId: ThreadId }, CE>(
-    command: AtomCommand<Target<I>, ShellCommandReceipt, CE>,
+  function queueWhenOffline<I extends { readonly threadId: ThreadId }, A, CE>(
+    command: AtomCommand<Target<I>, A, CE>,
     toAction: (input: I) => PendingThreadTriage["action"],
+    queuedResult: (sequence: number) => A = (sequence) =>
+      ({ value: { sequence }, dispatched: undefined }) satisfies ShellCommandReceipt as A,
   ): typeof command {
     return {
       label: command.label,
@@ -272,13 +317,16 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
           // Read before sending: the change is judged against what the user saw when acting.
           const snapshot = registry.get(input.sourceSnapshotAtom(environmentId));
           const thread = snapshot?.threads.find((candidate) => candidate.id === threadId);
+          const action = toAction(target.input);
           return command.run(registry, target).pipe(
             // The server now has a newer decision than the queued one.
             Effect.tap(() =>
-              forget(registry, pendingFor(registry, environmentId, threadId)?.commandId),
+              forget(
+                registry,
+                pendingFor(registry, environmentId, threadId, kindOf(action.type))?.commandId,
+              ),
             ),
             Effect.catchIf(isUnavailable, (unavailable) => {
-              const action = toAction(target.input);
               const queuedAt = DateTime.nowUnsafe();
               if (
                 snapshot == null ||
@@ -292,10 +340,7 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
                 Effect.exit,
                 Effect.flatMap((queued) =>
                   Exit.isSuccess(queued) && queued.value
-                    ? Effect.succeed({
-                        value: { sequence: snapshot.snapshotSequence },
-                        dispatched: undefined,
-                      })
+                    ? Effect.succeed(queuedResult(snapshot.snapshotSequence))
                     : Effect.fail(unavailable),
                 ),
               );
@@ -336,7 +381,10 @@ export function createThreadTriageOutbox<R, E, SendError, RE>(input: {
           }).pipe(provideAtomRuntime(registry, input.runtime));
           const sent = command.run(registry, target).pipe(
             Effect.tap(() =>
-              forget(registry, pendingFor(registry, environmentId, threadId)?.commandId),
+              forget(
+                registry,
+                pendingFor(registry, environmentId, threadId, kindOf(cancels))?.commandId,
+              ),
             ),
             // The connection dropped before the shell noticed, so nothing was sent.
             Effect.catchIf(isUnavailable, (unavailable) =>
